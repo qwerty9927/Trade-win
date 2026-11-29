@@ -1,9 +1,13 @@
 //! Shared test helpers: in-memory repository, fake health check, request helper.
 #![allow(dead_code)] // each test crate uses a different subset
 
-use std::sync::{
-    Arc, Mutex,
-    atomic::{AtomicU64, Ordering},
+use std::{
+    str::FromStr,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
+    time::Duration,
 };
 
 use async_trait::async_trait;
@@ -12,21 +16,26 @@ use axum::{
     body::Body,
     http::{Method, Request, StatusCode, header},
 };
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use http_body_util::BodyExt;
+use rust_decimal::Decimal;
 use serde_json::Value;
 use tower::ServiceExt;
 use tradewin_backend::{
     api::state::AppState,
     application::{
-        ports::{DatabaseHealth, WatchlistRepository},
-        services::WatchlistService,
+        ports::{DatabaseHealth, MarketDataProvider, WatchlistRepository},
+        services::{MarketService, WatchlistService},
         use_cases::CreateWatchlist,
     },
     create_app,
     domain::{
-        entities::watchlist::{NewWatchlist, Watchlist, WatchlistChanges},
+        entities::{
+            market::{Candle, Market, MarketStats},
+            watchlist::{NewWatchlist, Watchlist, WatchlistChanges},
+        },
         errors::DomainError,
+        value_objects::{Interval, ProductId},
     },
     shared::errors::AppError,
 };
@@ -124,9 +133,91 @@ impl DatabaseHealth for FakeHealth {
     }
 }
 
+/// Serves BTC-USD, ETH-USD, ETH-EUR and SOL-USD; counts `list_markets` calls. With `failing`,
+/// every call returns `AppError::Upstream`.
+#[derive(Default)]
+pub struct FakeMarketDataProvider {
+    pub failing: bool,
+    pub list_calls: AtomicU64,
+    pub stats_calls: AtomicU64,
+}
+
+impl FakeMarketDataProvider {
+    pub fn failing() -> Self {
+        Self { failing: true, ..Self::default() }
+    }
+
+    fn check(&self) -> Result<(), AppError> {
+        if self.failing { Err(AppError::Upstream("provider down".into())) } else { Ok(()) }
+    }
+}
+
+pub fn dec(value: &str) -> Decimal {
+    Decimal::from_str(value).expect("decimal")
+}
+
+fn market(id: &str, base_name: &str, quote_name: &str) -> Market {
+    Market {
+        id: ProductId::parse(id).expect("id"),
+        base_name: base_name.to_owned(),
+        quote_name: quote_name.to_owned(),
+        price_increment: dec("0.01"),
+    }
+}
+
+#[async_trait]
+impl MarketDataProvider for FakeMarketDataProvider {
+    async fn list_markets(&self) -> Result<Vec<Market>, AppError> {
+        self.list_calls.fetch_add(1, Ordering::SeqCst);
+        self.check()?;
+        Ok(vec![
+            market("SOL-USD", "Solana", "US Dollar"),
+            market("ETH-EUR", "Ether", "Euro"),
+            market("BTC-USD", "Bitcoin", "US Dollar"),
+            market("ETH-USD", "Ether", "US Dollar"),
+        ])
+    }
+
+    async fn get_candles(
+        &self,
+        _product: &ProductId,
+        interval: Interval,
+        _end: Option<DateTime<Utc>>,
+    ) -> Result<Vec<Candle>, AppError> {
+        self.check()?;
+        let candle = |index: i64, close: &str| Candle {
+            time: DateTime::from_timestamp(1_795_824_000 + index * interval.seconds(), 0)
+                .expect("timestamp"),
+            open: dec("100"),
+            high: dec("110"),
+            low: dec("90"),
+            close: dec(close),
+            volume: dec("1.5"),
+        };
+        Ok(vec![candle(0, "105"), candle(1, "95.5")])
+    }
+
+    async fn get_stats(&self, _product: &ProductId) -> Result<MarketStats, AppError> {
+        self.stats_calls.fetch_add(1, Ordering::SeqCst);
+        self.check()?;
+        Ok(MarketStats {
+            open: dec("200"),
+            high: dec("210"),
+            low: dec("190"),
+            last: dec("190"),
+            volume: dec("12.5"),
+        })
+    }
+}
+
 pub fn test_app(database_up: bool) -> Router {
+    test_app_with_markets(database_up, Arc::new(FakeMarketDataProvider::default()))
+}
+
+pub fn test_app_with_markets(database_up: bool, provider: Arc<dyn MarketDataProvider>) -> Router {
     let repository: Arc<dyn WatchlistRepository> = Arc::new(InMemoryWatchlistRepository::default());
     let state = AppState {
+        markets: MarketService::new(provider, Duration::from_secs(60)),
         watchlists: WatchlistService::new(Arc::clone(&repository)),
         create_watchlist: CreateWatchlist::new(repository),
         database_health: Arc::new(FakeHealth(database_up)),

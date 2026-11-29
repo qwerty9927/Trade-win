@@ -18,4 +18,8 @@ impl DomainError {
     pub fn watchlist_name_taken(name: &str) -> Self {
         Self::Conflict(format!("Watchlist named '{name}' already exists"))
     }
+
+    pub fn market_not_found(id: &str) -> Self {
+        Self::NotFound(format!("Market '{id}' not found"))
+    }
 }

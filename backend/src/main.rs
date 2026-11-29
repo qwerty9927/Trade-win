@@ -6,12 +6,15 @@ use tracing_subscriber::EnvFilter;
 use tradewin_backend::{
     api::state::AppState,
     application::{
-        ports::WatchlistRepository, services::WatchlistService, use_cases::CreateWatchlist,
+        ports::{MarketDataProvider, WatchlistRepository},
+        services::{MarketService, WatchlistService},
+        use_cases::CreateWatchlist,
     },
     config::Settings,
     create_app,
     infrastructure::{
         database::{self, MongoHealth},
+        external::CoinbaseClient,
         repositories::MongoWatchlistRepository,
     },
 };
@@ -36,7 +39,10 @@ async fn main() -> Result<()> {
     }
 
     let repository: Arc<dyn WatchlistRepository> = Arc::new(MongoWatchlistRepository::new(&db));
+    let provider: Arc<dyn MarketDataProvider> =
+        Arc::new(CoinbaseClient::new(&settings.coinbase_rest_url, settings.market_data_timeout)?);
     let state = AppState {
+        markets: MarketService::new(provider, settings.markets_cache_ttl),
         watchlists: WatchlistService::new(Arc::clone(&repository)),
         create_watchlist: CreateWatchlist::new(repository),
         database_health: Arc::new(MongoHealth::new(db)),

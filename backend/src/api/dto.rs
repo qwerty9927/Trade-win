@@ -1,4 +1,7 @@
-//! Watchlist request/response schemas and their validation into domain inputs.
+//! Request/response schemas and their validation into domain inputs. Watchlists live here;
+//! market schemas are in the `market` submodule.
+
+pub mod market;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

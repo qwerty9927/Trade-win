@@ -17,21 +17,25 @@ fn status(error: &AppError) -> StatusCode {
         AppError::Domain(DomainError::Conflict(_)) => StatusCode::CONFLICT,
         AppError::Domain(DomainError::Validation(_)) => StatusCode::UNPROCESSABLE_ENTITY,
         AppError::Database(_) => StatusCode::SERVICE_UNAVAILABLE,
+        AppError::Upstream(_) => StatusCode::BAD_GATEWAY,
     }
 }
 
-/// Message safe to show to clients (database internals are never exposed).
+/// Message safe to show to clients (database and provider internals are never exposed).
 fn public_message(error: &AppError) -> String {
     match error {
         AppError::Domain(err) => err.to_string(),
         AppError::Database(_) => "Database unavailable".to_owned(),
+        AppError::Upstream(_) => "Market data provider unavailable".to_owned(),
     }
 }
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        if let Self::Database(err) = &self {
-            tracing::error!(error = %err, "database error");
+        match &self {
+            Self::Database(err) => tracing::error!(error = %err, "database error"),
+            Self::Upstream(err) => tracing::error!(error = %err, "market data provider error"),
+            Self::Domain(_) => {}
         }
         (status(&self), Json(ApiResponse::<()>::fail(public_message(&self)))).into_response()
     }

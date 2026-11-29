@@ -6,7 +6,7 @@ use tower_http::trace::TraceLayer;
 
 use crate::{
     api::{
-        handlers::{health_handler, watchlist_handler},
+        handlers::{health_handler, market_handler, watchlist_handler},
         middleware::cors,
         state::AppState,
     },
@@ -17,7 +17,10 @@ use crate::{
 
 /// Builds the full router. Pure: no I/O, so tests can call it with fake state.
 pub fn create_app(state: AppState, cors_origins: &[String]) -> Result<Router> {
-    let api = Router::new().merge(health_handler::router()).merge(watchlist_handler::router());
+    let api = Router::new()
+        .merge(health_handler::router())
+        .merge(market_handler::router())
+        .merge(watchlist_handler::router());
     Ok(Router::new()
         .nest(API_PREFIX, api)
         .fallback(|| async { AppError::from(DomainError::NotFound("Route not found".to_owned())) })

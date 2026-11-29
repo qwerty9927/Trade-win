@@ -14,18 +14,23 @@ bson = { version = "2", features = ["chrono-0_4"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
 dotenvy = "0.15"
 futures = "0.3"
+governor = "0.10"
 mongodb = "3"
+reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls", "http2"] }
+rust_decimal = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "net"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "net", "sync", "time"] }
 tower-http = { version = "0.6", features = ["cors", "trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 [dev-dependencies]
 http-body-util = "0.1"
+rust_decimal = "1"
 tower = { version = "0.5", features = ["util"] }
+wiremock = "0.6"
 
 [profile.release]
 lto = "thin"

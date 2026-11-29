@@ -11,6 +11,9 @@ const DEFAULT_MONGODB_URL: &str = "mongodb://localhost:27017";
 const DEFAULT_DB_NAME: &str = "tradewin";
 const DEFAULT_SERVER_SELECTION_TIMEOUT_MS: &str = "5000";
 const DEFAULT_CORS_ORIGINS: &str = r#"["http://localhost:3000"]"#;
+const DEFAULT_COINBASE_REST_URL: &str = "https://api.exchange.coinbase.com";
+const DEFAULT_MARKET_DATA_TIMEOUT_MS: &str = "10000";
+const DEFAULT_MARKETS_CACHE_TTL_SECS: &str = "3600";
 
 #[derive(Debug, Clone)]
 pub struct Settings {
@@ -19,6 +22,15 @@ pub struct Settings {
     pub mongodb_db_name: String,
     pub mongodb_server_selection_timeout: Duration,
     pub cors_origins: Vec<String>,
+    pub coinbase_rest_url: String,
+    pub market_data_timeout: Duration,
+    pub markets_cache_ttl: Duration,
+}
+
+fn positive(value: &str, key: &str) -> Result<u64> {
+    let parsed: u64 = value.parse().with_context(|| format!("{key} must be a positive integer"))?;
+    ensure!(parsed > 0, "{key} must be > 0");
+    Ok(parsed)
 }
 
 impl Settings {
@@ -50,6 +62,19 @@ impl Settings {
             !cors_origins.iter().any(|origin| origin == "*"),
             "CORS_ORIGINS must list explicit origins, not \"*\""
         );
+        let coinbase_rest_url = get("COINBASE_REST_URL", DEFAULT_COINBASE_REST_URL);
+        ensure!(
+            coinbase_rest_url.starts_with("https://") || coinbase_rest_url.starts_with("http://"),
+            "COINBASE_REST_URL must be an http(s) URL"
+        );
+        let market_timeout_ms = positive(
+            &get("MARKET_DATA_TIMEOUT_MS", DEFAULT_MARKET_DATA_TIMEOUT_MS),
+            "MARKET_DATA_TIMEOUT_MS",
+        )?;
+        let cache_ttl_secs = positive(
+            &get("MARKETS_CACHE_TTL_SECS", DEFAULT_MARKETS_CACHE_TTL_SECS),
+            "MARKETS_CACHE_TTL_SECS",
+        )?;
 
         Ok(Self {
             bind_addr,
@@ -57,6 +82,9 @@ impl Settings {
             mongodb_db_name: get("MONGODB_DB_NAME", DEFAULT_DB_NAME),
             mongodb_server_selection_timeout: Duration::from_millis(timeout_ms),
             cors_origins,
+            coinbase_rest_url,
+            market_data_timeout: Duration::from_millis(market_timeout_ms),
+            markets_cache_ttl: Duration::from_secs(cache_ttl_secs),
         })
     }
 }
@@ -81,6 +109,16 @@ mod tests {
         assert_eq!(settings.mongodb_db_name, DEFAULT_DB_NAME);
         assert_eq!(settings.cors_origins, vec!["http://localhost:3000"]);
         assert_eq!(settings.mongodb_server_selection_timeout, Duration::from_millis(5000));
+        assert_eq!(settings.coinbase_rest_url, DEFAULT_COINBASE_REST_URL);
+        assert_eq!(settings.market_data_timeout, Duration::from_secs(10));
+        assert_eq!(settings.markets_cache_ttl, Duration::from_secs(3600));
+    }
+
+    #[test]
+    fn rejects_invalid_market_data_settings() {
+        assert!(settings_from(&[("COINBASE_REST_URL", "ftp://x")]).is_err());
+        assert!(settings_from(&[("MARKET_DATA_TIMEOUT_MS", "0")]).is_err());
+        assert!(settings_from(&[("MARKETS_CACHE_TTL_SECS", "soon")]).is_err());
     }
 
     #[test]
