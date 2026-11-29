@@ -37,6 +37,15 @@ pub struct PageQuery {
     pub limit: Option<u64>,
 }
 
+#[derive(Debug, Serialize)]
+pub struct WatchlistRead {
+    pub id: String,
+    pub name: String,
+    pub symbols: Vec<String>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
 impl TryFrom<PageQuery> for Pagination {
     type Error = DomainError;
 
@@ -53,15 +62,6 @@ impl TryFrom<PageQuery> for Pagination {
         }
         Ok(Self { page, limit })
     }
-}
-
-#[derive(Debug, Serialize)]
-pub struct WatchlistRead {
-    pub id: String,
-    pub name: String,
-    pub symbols: Vec<String>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
 }
 
 impl From<Watchlist> for WatchlistRead {

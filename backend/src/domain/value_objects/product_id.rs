@@ -32,15 +32,15 @@ impl ProductId {
     }
 }
 
-/// A currency code such as `BTC` or `USDC`: 1-12 ASCII letters or digits.
-pub fn is_code(code: &str) -> bool {
-    (1..=MAX_CODE_LEN).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_alphanumeric())
-}
-
 impl fmt::Display for ProductId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)
     }
+}
+
+/// A currency code such as `BTC` or `USDC`: 1-12 ASCII letters or digits.
+pub fn is_code(code: &str) -> bool {
+    (1..=MAX_CODE_LEN).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
 #[cfg(test)]

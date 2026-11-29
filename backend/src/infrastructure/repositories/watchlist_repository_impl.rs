@@ -59,32 +59,6 @@ impl MongoWatchlistRepository {
     }
 }
 
-/// BSON dates have millisecond precision; truncate so returned values match stored ones.
-fn now() -> DateTime<Utc> {
-    bson::DateTime::now().to_chrono()
-}
-
-fn parse_id(id: &str) -> Option<ObjectId> {
-    ObjectId::parse_str(id).ok()
-}
-
-fn is_duplicate_key(err: &mongodb::error::Error) -> bool {
-    match err.kind.as_ref() {
-        ErrorKind::Write(WriteFailure::WriteError(write)) => write.code == DUPLICATE_KEY_CODE,
-        ErrorKind::Command(command) => command.code == DUPLICATE_KEY_CODE,
-        _ => false,
-    }
-}
-
-fn set_document(changes: &WatchlistChanges) -> Document {
-    let fields = [
-        changes.name.as_ref().map(|name| ("name", bson::Bson::from(name.as_str()))),
-        changes.symbols.as_ref().map(|symbols| ("symbols", bson::Bson::from(symbols.clone()))),
-        Some(("updated_at", bson::Bson::DateTime(now().into()))),
-    ];
-    fields.into_iter().flatten().map(|(k, v)| (k.to_owned(), v)).collect()
-}
-
 #[async_trait]
 impl WatchlistRepository for MongoWatchlistRepository {
     async fn list_page(&self, skip: u64, limit: u64) -> Result<(Vec<Watchlist>, u64), AppError> {
@@ -149,4 +123,30 @@ impl WatchlistRepository for MongoWatchlistRepository {
         let Some(oid) = parse_id(id) else { return Ok(false) };
         Ok(self.collection.delete_one(doc! { "_id": oid }).await?.deleted_count == 1)
     }
+}
+
+/// BSON dates have millisecond precision; truncate so returned values match stored ones.
+fn now() -> DateTime<Utc> {
+    bson::DateTime::now().to_chrono()
+}
+
+fn parse_id(id: &str) -> Option<ObjectId> {
+    ObjectId::parse_str(id).ok()
+}
+
+fn is_duplicate_key(err: &mongodb::error::Error) -> bool {
+    match err.kind.as_ref() {
+        ErrorKind::Write(WriteFailure::WriteError(write)) => write.code == DUPLICATE_KEY_CODE,
+        ErrorKind::Command(command) => command.code == DUPLICATE_KEY_CODE,
+        _ => false,
+    }
+}
+
+fn set_document(changes: &WatchlistChanges) -> Document {
+    let fields = [
+        changes.name.as_ref().map(|name| ("name", bson::Bson::from(name.as_str()))),
+        changes.symbols.as_ref().map(|symbols| ("symbols", bson::Bson::from(symbols.clone()))),
+        Some(("updated_at", bson::Bson::DateTime(now().into()))),
+    ];
+    fields.into_iter().flatten().map(|(k, v)| (k.to_owned(), v)).collect()
 }

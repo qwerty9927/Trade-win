@@ -27,12 +27,6 @@ pub struct Settings {
     pub markets_cache_ttl: Duration,
 }
 
-fn positive(value: &str, key: &str) -> Result<u64> {
-    let parsed: u64 = value.parse().with_context(|| format!("{key} must be a positive integer"))?;
-    ensure!(parsed > 0, "{key} must be > 0");
-    Ok(parsed)
-}
-
 impl Settings {
     pub fn from_env() -> Result<Self> {
         Self::from_lookup(|key| std::env::var(key).ok())
@@ -87,6 +81,12 @@ impl Settings {
             markets_cache_ttl: Duration::from_secs(cache_ttl_secs),
         })
     }
+}
+
+fn positive(value: &str, key: &str) -> Result<u64> {
+    let parsed: u64 = value.parse().with_context(|| format!("{key} must be a positive integer"))?;
+    ensure!(parsed > 0, "{key} must be > 0");
+    Ok(parsed)
 }
 
 #[cfg(test)]

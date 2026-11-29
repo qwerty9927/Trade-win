@@ -13,6 +13,29 @@ use crate::{application::ports::DatabaseHealth, config::Settings, shared::errors
 const APP_NAME: &str = "tradewin-backend";
 pub const WATCHLIST_COLLECTION: &str = "watchlists";
 
+pub struct MongoHealth {
+    db: Database,
+}
+
+impl MongoHealth {
+    pub fn new(db: Database) -> Self {
+        Self { db }
+    }
+}
+
+#[async_trait]
+impl DatabaseHealth for MongoHealth {
+    async fn ping(&self) -> bool {
+        match self.db.run_command(doc! { "ping": 1 }).await {
+            Ok(_) => true,
+            Err(err) => {
+                tracing::warn!(error = %err, "MongoDB ping failed");
+                false
+            }
+        }
+    }
+}
+
 impl From<mongodb::error::Error> for AppError {
     fn from(err: mongodb::error::Error) -> Self {
         Self::Database(Box::new(err))
@@ -36,27 +59,4 @@ pub async fn ensure_indexes(db: &Database) -> mongodb::error::Result<()> {
         .build();
     db.collection::<Document>(WATCHLIST_COLLECTION).create_index(unique_name).await?;
     Ok(())
-}
-
-pub struct MongoHealth {
-    db: Database,
-}
-
-impl MongoHealth {
-    pub fn new(db: Database) -> Self {
-        Self { db }
-    }
-}
-
-#[async_trait]
-impl DatabaseHealth for MongoHealth {
-    async fn ping(&self) -> bool {
-        match self.db.run_command(doc! { "ping": 1 }).await {
-            Ok(_) => true,
-            Err(err) => {
-                tracing::warn!(error = %err, "MongoDB ping failed");
-                false
-            }
-        }
-    }
 }

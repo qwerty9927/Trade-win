@@ -20,6 +20,54 @@ pub struct MarketListQuery {
     pub q: Option<String>,
 }
 
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CandleQuery {
+    pub interval: Option<String>,
+    pub end: Option<String>,
+}
+
+/// A validated candle request: interval defaults to `Interval::DEFAULT`, `end` to now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CandleRequest {
+    pub interval: Interval,
+    pub end: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct MarketRead {
+    pub id: String,
+    pub base: String,
+    pub quote: String,
+    pub base_name: String,
+    pub quote_name: String,
+    pub description: String,
+    pub price_increment: Decimal,
+}
+
+/// Decimals serialize as strings so no precision is lost in JSON.
+#[derive(Debug, Serialize)]
+pub struct CandleRead {
+    /// Bucket start, Unix seconds.
+    pub time: i64,
+    pub open: Decimal,
+    pub high: Decimal,
+    pub low: Decimal,
+    pub close: Decimal,
+    pub volume: Decimal,
+}
+
+#[derive(Debug, Serialize)]
+pub struct MarketStatsRead {
+    pub open: Decimal,
+    pub high: Decimal,
+    pub low: Decimal,
+    pub last: Decimal,
+    pub volume: Decimal,
+    pub change: Decimal,
+    pub change_percent: Decimal,
+}
+
 impl TryFrom<MarketListQuery> for MarketQuery {
     type Error = DomainError;
 
@@ -39,20 +87,6 @@ impl TryFrom<MarketListQuery> for MarketQuery {
             (quote_err, text_err) => Err(validation_error([quote_err, text_err])),
         }
     }
-}
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CandleQuery {
-    pub interval: Option<String>,
-    pub end: Option<String>,
-}
-
-/// A validated candle request: interval defaults to `Interval::DEFAULT`, `end` to now.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CandleRequest {
-    pub interval: Interval,
-    pub end: Option<DateTime<Utc>>,
 }
 
 impl TryFrom<CandleQuery> for CandleRequest {
@@ -75,25 +109,6 @@ impl TryFrom<CandleQuery> for CandleRequest {
     }
 }
 
-pub fn parse_product_id(raw: &str) -> Result<ProductId, DomainError> {
-    ProductId::parse(raw).map_err(DomainError::Validation)
-}
-
-fn non_empty(value: Option<String>) -> Option<String> {
-    value.map(|v| v.trim().to_owned()).filter(|v| !v.is_empty())
-}
-
-#[derive(Debug, Serialize)]
-pub struct MarketRead {
-    pub id: String,
-    pub base: String,
-    pub quote: String,
-    pub base_name: String,
-    pub quote_name: String,
-    pub description: String,
-    pub price_increment: Decimal,
-}
-
 impl From<Market> for MarketRead {
     fn from(market: Market) -> Self {
         Self {
@@ -106,18 +121,6 @@ impl From<Market> for MarketRead {
             price_increment: market.price_increment,
         }
     }
-}
-
-/// Decimals serialize as strings so no precision is lost in JSON.
-#[derive(Debug, Serialize)]
-pub struct CandleRead {
-    /// Bucket start, Unix seconds.
-    pub time: i64,
-    pub open: Decimal,
-    pub high: Decimal,
-    pub low: Decimal,
-    pub close: Decimal,
-    pub volume: Decimal,
 }
 
 impl From<Candle> for CandleRead {
@@ -133,17 +136,6 @@ impl From<Candle> for CandleRead {
     }
 }
 
-#[derive(Debug, Serialize)]
-pub struct MarketStatsRead {
-    pub open: Decimal,
-    pub high: Decimal,
-    pub low: Decimal,
-    pub last: Decimal,
-    pub volume: Decimal,
-    pub change: Decimal,
-    pub change_percent: Decimal,
-}
-
 impl From<MarketStats> for MarketStatsRead {
     fn from(stats: MarketStats) -> Self {
         Self {
@@ -156,6 +148,14 @@ impl From<MarketStats> for MarketStatsRead {
             volume: stats.volume,
         }
     }
+}
+
+pub fn parse_product_id(raw: &str) -> Result<ProductId, DomainError> {
+    ProductId::parse(raw).map_err(DomainError::Validation)
+}
+
+fn non_empty(value: Option<String>) -> Option<String> {
+    value.map(|v| v.trim().to_owned()).filter(|v| !v.is_empty())
 }
 
 #[cfg(test)]

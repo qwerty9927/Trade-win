@@ -42,10 +42,6 @@ enum CoinbaseError {
     },
 }
 
-fn upstream(err: CoinbaseError) -> AppError {
-    AppError::Upstream(Box::new(err))
-}
-
 pub struct CoinbaseClient {
     http: reqwest::Client,
     base_url: String,
@@ -92,15 +88,6 @@ impl CoinbaseClient {
     }
 }
 
-/// `granularity`, plus a `start`/`end` window of at most 300 buckets when `end` is given.
-fn candle_query(interval: Interval, end: Option<DateTime<Utc>>) -> Vec<(&'static str, String)> {
-    let granularity = ("granularity", interval.seconds().to_string());
-    let Some(end) = end else { return vec![granularity] };
-    let span = TimeDelta::seconds(interval.seconds() * (MAX_CANDLES_PER_REQUEST - 1));
-    let format = |at: DateTime<Utc>| at.to_rfc3339_opts(SecondsFormat::Secs, true);
-    vec![granularity, ("start", format(end - span)), ("end", format(end))]
-}
-
 #[async_trait]
 impl MarketDataProvider for CoinbaseClient {
     async fn list_markets(&self) -> Result<Vec<Market>, AppError> {
@@ -126,6 +113,19 @@ impl MarketDataProvider for CoinbaseClient {
         let path = format!("/products/{product}/stats");
         Ok(self.get_json::<StatsWire>(&path, &[]).await?.into())
     }
+}
+
+fn upstream(err: CoinbaseError) -> AppError {
+    AppError::Upstream(Box::new(err))
+}
+
+/// `granularity`, plus a `start`/`end` window of at most 300 buckets when `end` is given.
+fn candle_query(interval: Interval, end: Option<DateTime<Utc>>) -> Vec<(&'static str, String)> {
+    let granularity = ("granularity", interval.seconds().to_string());
+    let Some(end) = end else { return vec![granularity] };
+    let span = TimeDelta::seconds(interval.seconds() * (MAX_CANDLES_PER_REQUEST - 1));
+    let format = |at: DateTime<Utc>| at.to_rfc3339_opts(SecondsFormat::Secs, true);
+    vec![granularity, ("start", format(end - span)), ("end", format(end))]
 }
 
 #[cfg(test)]

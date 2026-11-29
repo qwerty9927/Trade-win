@@ -16,10 +16,6 @@ pub struct WatchlistService {
     repository: Arc<dyn WatchlistRepository>,
 }
 
-fn not_found(id: &str) -> AppError {
-    DomainError::watchlist_not_found(id).into()
-}
-
 impl WatchlistService {
     pub fn new(repository: Arc<dyn WatchlistRepository>) -> Self {
         Self { repository }
@@ -46,4 +42,8 @@ impl WatchlistService {
     pub async fn delete(&self, id: &str) -> Result<(), AppError> {
         if self.repository.delete(id).await? { Ok(()) } else { Err(not_found(id)) }
     }
+}
+
+fn not_found(id: &str) -> AppError {
+    DomainError::watchlist_not_found(id).into()
 }

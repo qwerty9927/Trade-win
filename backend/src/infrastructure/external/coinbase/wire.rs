@@ -42,6 +42,18 @@ pub struct StatsWire {
 #[derive(Debug, Deserialize)]
 pub struct CandleWire(i64, Decimal, Decimal, Decimal, Decimal, Decimal);
 
+impl From<StatsWire> for MarketStats {
+    fn from(wire: StatsWire) -> Self {
+        Self {
+            open: wire.open,
+            high: wire.high,
+            low: wire.low,
+            last: wire.last,
+            volume: wire.volume,
+        }
+    }
+}
+
 /// Parses each row on its own so one malformed entry can't fail the whole list.
 fn lenient<T: DeserializeOwned>(rows: Vec<Value>) -> impl Iterator<Item = T> {
     rows.into_iter().filter_map(|row| serde_json::from_value(row).ok())
@@ -85,18 +97,6 @@ pub fn to_candles(rows: Vec<CandleWire>) -> Vec<Candle> {
     candles.sort_by_key(|candle| candle.time);
     candles.dedup_by_key(|candle| candle.time);
     candles
-}
-
-impl From<StatsWire> for MarketStats {
-    fn from(wire: StatsWire) -> Self {
-        Self {
-            open: wire.open,
-            high: wire.high,
-            low: wire.low,
-            last: wire.last,
-            volume: wire.volume,
-        }
-    }
 }
 
 #[cfg(test)]

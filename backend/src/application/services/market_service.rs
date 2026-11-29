@@ -27,13 +27,13 @@ const STALE_RETRY_AFTER: Duration = Duration::from_secs(30);
 /// 24h stats barely move within seconds; caching them caps provider calls from many viewers.
 const STATS_TTL: Duration = Duration::from_secs(10);
 
+type StatsCache = HashMap<ProductId, (Instant, MarketStats)>;
+
 enum ListState {
     Empty,
     Loaded { markets: Arc<[Market]>, refresh_at: Instant },
     Failed { retry_at: Instant },
 }
-
-type StatsCache = HashMap<ProductId, (Instant, MarketStats)>;
 
 #[derive(Clone)]
 pub struct MarketService {
@@ -42,10 +42,6 @@ pub struct MarketService {
     /// A mutex (not a RwLock) so concurrent cache misses trigger a single provider call.
     list: Arc<Mutex<ListState>>,
     stats: Arc<Mutex<StatsCache>>,
-}
-
-fn recently_failed() -> AppError {
-    AppError::Upstream("market list unavailable; retrying shortly".into())
 }
 
 impl MarketService {
@@ -143,4 +139,8 @@ fn fallback(state: &ListState, err: AppError) -> (ListState, Result<Arc<[Market]
             (ListState::Failed { retry_at: Instant::now() + COLD_RETRY_AFTER }, Err(err))
         }
     }
+}
+
+fn recently_failed() -> AppError {
+    AppError::Upstream("market list unavailable; retrying shortly".into())
 }

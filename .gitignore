@@ -13,3 +13,4 @@ backend/target/
 
 # Node (frontend) — see frontend/.gitignore for the rest
 node_modules/
+.claude/
