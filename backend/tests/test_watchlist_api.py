@@ -8,11 +8,13 @@ from fastapi import FastAPI
 
 from api.routes import create_app
 from api.state import AppState
+from application.services.live_market_hub import LiveMarketHub
 from application.services.market_service import MarketService
 from application.services.watchlist_service import WatchlistService
 from application.use_cases.create_watchlist import CreateWatchlist
 from conftest import (
     API,
+    FakeFeed,
     FakeHealth,
     FakeMarketDataProvider,
     build_test_app,
@@ -242,6 +244,7 @@ async def test_database_error_returns_enveloped_503_without_internals() -> None:
     repo = _BrokenRepository()
     app = create_app(
         AppState(
+            live=LiveMarketHub(FakeFeed(), max_viewers=10),
             markets=MarketService(FakeMarketDataProvider(), ttl_secs=60.0),
             watchlists=WatchlistService(repo),
             create_watchlist=CreateWatchlist(repo),

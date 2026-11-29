@@ -1,0 +1,12 @@
+{
+ "type": "last_match",
+ "trade_id": 1151023302,
+ "maker_order_id": "81260fe6-4557-425c-ade9-5fc4de7447c2",
+ "taker_order_id": "952b8b01-42c8-4542-8dac-ab303a74981e",
+ "side": "buy",
+ "size": "0.00000011",
+ "price": "59007.43",
+ "product_id": "BTC-USD",
+ "sequence": 140482875261,
+ "time": "2026-11-29T11:53:49.483057Z"
+}

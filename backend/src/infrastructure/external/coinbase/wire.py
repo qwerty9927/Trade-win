@@ -50,11 +50,11 @@ def to_stats(payload: object) -> MarketStats:
     if not isinstance(payload, dict):
         raise ValueError("stats payload must be a JSON object")
     return MarketStats(
-        open=_to_decimal(payload.get("open"), "open"),
-        high=_to_decimal(payload.get("high"), "high"),
-        low=_to_decimal(payload.get("low"), "low"),
-        last=_to_decimal(payload.get("last"), "last"),
-        volume=_to_decimal(payload.get("volume"), "volume"),
+        open=to_decimal(payload.get("open"), "open"),
+        high=to_decimal(payload.get("high"), "high"),
+        low=to_decimal(payload.get("low"), "low"),
+        last=to_decimal(payload.get("last"), "last"),
+        volume=to_decimal(payload.get("volume"), "volume"),
     )
 
 
@@ -81,7 +81,7 @@ def _parse_market_row(row: object, currency_names: dict[str, str]) -> Market | N
     if not isinstance(trading_disabled, bool) or trading_disabled:
         return None
     try:
-        price_increment = _to_decimal(row.get("quote_increment"), "quote_increment")
+        price_increment = to_decimal(row.get("quote_increment"), "quote_increment")
         product_id = ProductId.parse(raw_id)
     except (ValueError, ValidationError):
         return None
@@ -101,11 +101,11 @@ def _parse_candle_row(row: object) -> Candle | None:
     if isinstance(raw_time, bool) or not isinstance(raw_time, int):
         raise ValueError("candle timestamp must be an integer")
 
-    open_price = _to_decimal(raw_open, "open")
-    high_price = _to_decimal(raw_high, "high")
-    low_price = _to_decimal(raw_low, "low")
-    close_price = _to_decimal(raw_close, "close")
-    volume = _to_decimal(raw_volume, "volume")
+    open_price = to_decimal(raw_open, "open")
+    high_price = to_decimal(raw_high, "high")
+    low_price = to_decimal(raw_low, "low")
+    close_price = to_decimal(raw_close, "close")
+    volume = to_decimal(raw_volume, "volume")
 
     try:
         timestamp = datetime.fromtimestamp(raw_time, tz=UTC)
@@ -122,7 +122,7 @@ def _parse_candle_row(row: object) -> Candle | None:
     )
 
 
-def _to_decimal(value: object, field: str) -> Decimal:
+def to_decimal(value: object, field: str) -> Decimal:
     if isinstance(value, bool):
         raise ValueError(f"{field}: boolean is not a decimal")
     try:

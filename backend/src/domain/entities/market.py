@@ -60,6 +60,31 @@ class Candle:
 
 
 @dataclass(frozen=True, slots=True)
+class Trade:
+    """One executed trade. `side` is the maker order's side, as the exchange reports it."""
+
+    product_id: ProductId
+    trade_id: int
+    time: datetime
+    price: Decimal
+    size: Decimal
+    side: str
+
+
+@dataclass(frozen=True, slots=True)
+class Ticker:
+    """Latest price plus rolling 24h figures, pushed on every trade."""
+
+    product_id: ProductId
+    price: Decimal
+    open_24h: Decimal
+    high_24h: Decimal
+    low_24h: Decimal
+    volume_24h: Decimal
+    time: datetime
+
+
+@dataclass(frozen=True, slots=True)
 class MarketStats:
     """Rolling 24h statistics for one market."""
 

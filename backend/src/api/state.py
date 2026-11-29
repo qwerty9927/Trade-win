@@ -3,9 +3,11 @@
 from dataclasses import dataclass
 from typing import Annotated, cast
 
-from fastapi import Depends, Request
+from fastapi import Depends
+from starlette.requests import HTTPConnection
 
 from application.ports.database_health import DatabaseHealth
+from application.services.live_market_hub import LiveMarketHub
 from application.services.market_service import MarketService
 from application.services.watchlist_service import WatchlistService
 from application.use_cases.create_watchlist import CreateWatchlist
@@ -15,15 +17,21 @@ from application.use_cases.create_watchlist import CreateWatchlist
 class AppState:
     """Dependency container attached to FastAPI `app.state.container`."""
 
+    live: LiveMarketHub
     markets: MarketService
     watchlists: WatchlistService
     create_watchlist: CreateWatchlist
     database_health: DatabaseHealth
 
 
-def get_state(request: Request) -> AppState:
-    """Resolve the application dependency container from the incoming request."""
-    return cast(AppState, request.app.state.container)
+def get_state(connection: HTTPConnection) -> AppState:
+    """Resolve the dependency container for an HTTP request or a WebSocket."""
+    return cast(AppState, connection.app.state.container)
+
+
+def get_live_hub(state: Annotated[AppState, Depends(get_state)]) -> LiveMarketHub:
+    """Provide `LiveMarketHub` for the live market WebSocket."""
+    return state.live
 
 
 def get_market_service(state: Annotated[AppState, Depends(get_state)]) -> MarketService:

@@ -20,6 +20,10 @@ DEFAULT_CORS_ORIGINS = '["http://localhost:3000"]'
 DEFAULT_COINBASE_REST_URL = "https://api.exchange.coinbase.com"
 DEFAULT_MARKET_DATA_TIMEOUT_MS = "10000"
 DEFAULT_MARKETS_CACHE_TTL_SECS = "3600"
+DEFAULT_COINBASE_WS_URL = "wss://ws-feed.exchange.coinbase.com"
+DEFAULT_LIVE_MAX_VIEWERS = "100"
+DEFAULT_LIVE_MAX_VIEWERS_PER_CLIENT = "10"
+_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 DEFAULT_LOG_LEVEL = "INFO"
 MAX_PORT = 65_535
 MS_PER_SECOND = 1000.0
@@ -38,6 +42,9 @@ class Settings(BaseModel):
     coinbase_rest_url: str = DEFAULT_COINBASE_REST_URL
     market_data_timeout_ms: int = int(DEFAULT_MARKET_DATA_TIMEOUT_MS)
     markets_cache_ttl_secs: int = int(DEFAULT_MARKETS_CACHE_TTL_SECS)
+    coinbase_ws_url: str = DEFAULT_COINBASE_WS_URL
+    live_max_viewers: int = int(DEFAULT_LIVE_MAX_VIEWERS)
+    live_max_viewers_per_client: int = int(DEFAULT_LIVE_MAX_VIEWERS_PER_CLIENT)
     log_level: str = DEFAULT_LOG_LEVEL
 
     @classmethod
@@ -69,8 +76,19 @@ class Settings(BaseModel):
             _get_value(lookup, "MARKETS_CACHE_TTL_SECS", DEFAULT_MARKETS_CACHE_TTL_SECS),
             "MARKETS_CACHE_TTL_SECS",
         )
+        live_max_viewers = _parse_positive_int(
+            _get_value(lookup, "LIVE_MAX_VIEWERS", DEFAULT_LIVE_MAX_VIEWERS),
+            "LIVE_MAX_VIEWERS",
+        )
+        per_client = _parse_positive_int(
+            _get_value(lookup, "LIVE_MAX_VIEWERS_PER_CLIENT", DEFAULT_LIVE_MAX_VIEWERS_PER_CLIENT),
+            "LIVE_MAX_VIEWERS_PER_CLIENT",
+        )
         return cls(
             bind_addr=bind_addr,
+            coinbase_ws_url=_get_value(lookup, "COINBASE_WS_URL", DEFAULT_COINBASE_WS_URL),
+            live_max_viewers=live_max_viewers,
+            live_max_viewers_per_client=per_client,
             mongodb_url=_get_value(lookup, "MONGODB_URL", DEFAULT_MONGODB_URL),
             mongodb_db_name=_get_value(lookup, "MONGODB_DB_NAME", DEFAULT_DB_NAME),
             mongodb_server_selection_timeout_ms=timeout_ms,
@@ -118,6 +136,8 @@ class Settings(BaseModel):
         "mongodb_server_selection_timeout_ms",
         "market_data_timeout_ms",
         "markets_cache_ttl_secs",
+        "live_max_viewers",
+        "live_max_viewers_per_client",
     )
     @classmethod
     def _validate_positive(cls, value: int) -> int:
@@ -141,6 +161,21 @@ class Settings(BaseModel):
             or parts.password is not None
         ):
             raise ValueError("COINBASE_REST_URL must be a valid http(s) URL without credentials")
+        return value
+
+    @field_validator("coinbase_ws_url")
+    @classmethod
+    def _validate_coinbase_ws_url(cls, value: str) -> str:
+        parts = urlsplit(value)
+        if (
+            parts.scheme not in ("ws", "wss")
+            or not parts.hostname
+            or parts.username is not None
+            or parts.password is not None
+        ):
+            raise ValueError("COINBASE_WS_URL must be a valid ws(s) URL without credentials")
+        if parts.scheme == "ws" and parts.hostname not in _LOCAL_HOSTS:
+            raise ValueError("COINBASE_WS_URL must use wss:// unless it points at localhost")
         return value
 
 

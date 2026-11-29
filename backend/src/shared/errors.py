@@ -11,3 +11,7 @@ class DatabaseError(AppError):
 
 class UpstreamError(AppError):
     """External market data provider failure (timeout, non-2xx, malformed body)."""
+
+
+class CapacityError(AppError):
+    """A configured concurrency limit (e.g. live viewers) has been reached."""

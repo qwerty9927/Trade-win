@@ -9,7 +9,7 @@ from api.error_response import (
     UnhandledErrorMiddleware,
     register_exception_handlers,
 )
-from api.handlers import health_handler, market_handler, watchlist_handler
+from api.handlers import health_handler, live_handler, market_handler, watchlist_handler
 from api.middleware.body_limit import MaxBodySizeMiddleware
 from api.middleware.cors import configure_cors
 from api.state import AppState
@@ -26,6 +26,8 @@ def create_app(
     app = FastAPI(title="Trade-win API", version="0.1.0", lifespan=lifespan)
     if state is not None:
         app.state.container = state
+    # The live WebSocket checks `Origin` itself: CORS does not cover WebSocket handshakes.
+    app.state.allowed_origins = frozenset(cors_origins)
 
     register_exception_handlers(app)
     # Middleware wraps in reverse order of registration, so CORS runs outermost.
@@ -35,5 +37,6 @@ def create_app(
 
     app.include_router(health_handler.router, prefix=API_PREFIX)
     app.include_router(market_handler.router, prefix=API_PREFIX)
+    app.include_router(live_handler.router, prefix=API_PREFIX)
     app.include_router(watchlist_handler.router, prefix=API_PREFIX)
     return app

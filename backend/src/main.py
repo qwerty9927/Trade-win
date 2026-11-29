@@ -10,6 +10,7 @@ from fastapi import FastAPI
 
 from api.routes import create_app
 from api.state import AppState
+from application.services.live_market_hub import LiveMarketHub
 from application.services.market_service import MarketService
 from application.services.watchlist_service import WatchlistService
 from application.use_cases.create_watchlist import CreateWatchlist
@@ -21,9 +22,13 @@ from infrastructure.database.mongo import (
     try_ensure_indexes,
 )
 from infrastructure.external.coinbase.client import CoinbaseClient
+from infrastructure.external.coinbase.feed import CoinbaseFeed
 from infrastructure.repositories.watchlist_repository_impl import (
     MongoWatchlistRepository,
 )
+
+# Browsers only send close/ping frames on the live socket; cap anything larger.
+WS_MAX_CLIENT_FRAME_BYTES = 4096
 
 
 def create_production_app(settings: Settings | None = None) -> FastAPI:
@@ -47,6 +52,7 @@ def run() -> None:
         host=settings.host,
         port=settings.port,
         log_level=settings.log_level.lower(),
+        ws_max_size=WS_MAX_CLIENT_FRAME_BYTES,
     )
 
 
@@ -59,9 +65,18 @@ async def _app_lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
         db = get_database(mongo_client, settings)
         coinbase = CoinbaseClient(settings.coinbase_rest_url, settings.market_data_timeout_secs)
         stack.push_async_callback(coinbase.aclose)
+        feed = CoinbaseFeed(settings.coinbase_ws_url)
+        stack.push_async_callback(feed.aclose)
+        live = LiveMarketHub(
+            feed,
+            settings.live_max_viewers,
+            max_viewers_per_client=settings.live_max_viewers_per_client,
+        )
+        stack.push_async_callback(live.aclose)
         indexes_ensured = await try_ensure_indexes(db)
         repository = MongoWatchlistRepository(db, indexes_ensured=indexes_ensured)
         fastapi_app.state.container = AppState(
+            live=live,
             markets=MarketService(coinbase, settings.markets_cache_ttl),
             watchlists=WatchlistService(repository),
             create_watchlist=CreateWatchlist(repository),

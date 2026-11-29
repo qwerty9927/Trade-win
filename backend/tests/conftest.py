@@ -1,6 +1,8 @@
 """Shared test fakes and ASGI request helpers for backend tests."""
 
+import asyncio
 import json
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -12,6 +14,8 @@ from fastapi import FastAPI
 from api.routes import create_app
 from api.state import AppState
 from application.ports.market_data_provider import MarketDataProvider
+from application.ports.market_feed import FeedEvent, MarketFeed
+from application.services.live_market_hub import LiveMarketHub
 from application.services.market_service import MarketService
 from application.services.watchlist_service import WatchlistService
 from application.use_cases.create_watchlist import CreateWatchlist
@@ -138,16 +142,53 @@ class FakeMarketDataProvider:
             raise UpstreamError("provider down")
 
 
+class FakeFeed:
+    """In-memory `MarketFeed`: records product sets and replays `script` on first demand."""
+
+    def __init__(self, script: list[FeedEvent] | None = None) -> None:
+        self.product_sets: list[frozenset[ProductId]] = []
+        self._script = list(script or [])
+        self._queue: asyncio.Queue[FeedEvent | None] = asyncio.Queue()
+
+    def set_products(self, products: frozenset[ProductId]) -> None:
+        self.product_sets.append(products)
+        if products and self._script:
+            for event in self._script:
+                self._queue.put_nowait(event)
+            self._script = []
+
+    async def events(self) -> AsyncIterator[FeedEvent]:
+        while True:
+            event = await self._queue.get()
+            if event is None:
+                return
+            yield event
+
+    async def aclose(self) -> None:
+        self._queue.put_nowait(None)
+
+    def push(self, event: FeedEvent) -> None:
+        """Emit an event from the same event loop as the hub."""
+        self._queue.put_nowait(event)
+
+
 def build_test_app(
     *,
     database_up: bool = True,
     provider: MarketDataProvider | None = None,
     ttl_secs: float = 60.0,
+    feed: MarketFeed | None = None,
+    max_viewers: int = 10,
+    max_per_client: int = 10,
 ) -> FastAPI:
     """Construct the FastAPI app backed by in-memory test fakes."""
     repository = InMemoryWatchlistRepository()
     resolved_provider = FakeMarketDataProvider() if provider is None else provider
+    resolved_feed = FakeFeed() if feed is None else feed
     state = AppState(
+        live=LiveMarketHub(
+            resolved_feed, max_viewers, max_viewers_per_client=max_per_client, linger_secs=0.0
+        ),
         markets=MarketService(resolved_provider, ttl_secs=ttl_secs),
         watchlists=WatchlistService(repository),
         create_watchlist=CreateWatchlist(repository),
