@@ -37,6 +37,22 @@ export function isUpBar(bar: Ohlc): boolean {
   return bar.close >= bar.open;
 }
 
+export type BarsChange =
+  | { readonly kind: "reset" }
+  | { readonly kind: "update"; readonly bars: readonly ChartBar[] };
+
+/**
+ * How the chart should apply `next` after `prev`: `update` the trailing bars in place when only
+ * the last bar changed or one bar was appended (as live trades do), otherwise `reset`.
+ */
+export function diffBars(prev: readonly ChartBar[], next: readonly ChartBar[]): BarsChange {
+  const added = next.length - prev.length;
+  const sameStart = prev.length > 0 && next.length > 0 && prev[0].time === next[0].time;
+  if (!sameStart || (added !== 0 && added !== 1)) return { kind: "reset" };
+  const unchanged = prev.slice(0, -1).every((bar, index) => next[index] === bar);
+  return unchanged ? { kind: "update", bars: next.slice(prev.length - 1) } : { kind: "reset" };
+}
+
 /** The last bar, or `null` for an empty series. */
 export function lastBar<T>(bars: readonly T[]): T | null {
   return bars.length > 0 ? bars[bars.length - 1] : null;

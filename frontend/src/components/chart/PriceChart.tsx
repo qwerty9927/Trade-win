@@ -12,7 +12,7 @@ import {
 import { useEffect, useRef } from "react";
 
 import { candleOptions, chartOptions, readPalette, withAlpha } from "@/components/chart/chartTheme";
-import { type ChartBar, isUpBar } from "@/lib/market/candles";
+import { type ChartBar, diffBars, isUpBar } from "@/lib/market/candles";
 import { decimalsFor } from "@/lib/market/format";
 
 const VISIBLE_BARS = 140;
@@ -29,6 +29,10 @@ interface PriceChartProps {
   readonly priceIncrement: string;
   /** Hovered bar, or `null` when the crosshair leaves the chart. */
   readonly onHover: (bar: ChartBar | null) => void;
+}
+
+function candlePoint({ time, open, high, low, close }: ChartBar) {
+  return { time: time as UTCTimestamp, open, high, low, close };
 }
 
 function volumePoints(bars: readonly ChartBar[]) {
@@ -91,12 +95,21 @@ export function PriceChart({ bars, priceIncrement, onHover }: PriceChartProps) {
   }, []);
 
   useEffect(() => {
+    const previous = barsRef.current;
     barsRef.current = bars;
     const api = apiRef.current;
     if (!api) return;
-    api.candles.setData(
-      bars.map(({ time, open, high, low, close }) => ({ time: time as UTCTimestamp, open, high, low, close })),
-    );
+    const change = previous === bars ? { kind: "reset" as const } : diffBars(previous, bars);
+    if (change.kind === "update") {
+      // Live ticks: only the forming bar (and maybe a new one) changed, so patch in place.
+      const points = volumePoints(change.bars);
+      change.bars.forEach((bar, index) => {
+        api.candles.update(candlePoint(bar));
+        api.volume.update(points[index]);
+      });
+      return;
+    }
+    api.candles.setData(bars.map(candlePoint));
     api.volume.setData(volumePoints(bars));
     api.chart.timeScale().setVisibleLogicalRange({ from: bars.length - VISIBLE_BARS, to: bars.length + 4 });
   }, [bars]);

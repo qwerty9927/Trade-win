@@ -19,6 +19,17 @@ type Settled = Exclude<MarketData, { status: "loading" }>;
 
 const LOADING: MarketData = { status: "loading" };
 
+/** While a retry reloads the same market, keep showing its last good data (no chart flash). */
+function currentData(
+  settled: { key: string; data: Settled } | null,
+  key: string,
+  marketPrefix: string,
+): MarketData {
+  if (settled?.key === key) return settled.data;
+  const isSameMarket = settled?.key.startsWith(marketPrefix) ?? false;
+  return isSameMarket && settled?.data.status === "ready" ? settled.data : LOADING;
+}
+
 function toError(error: unknown): Settled {
   return error instanceof MarketRequestError
     ? { status: "error", message: error.message, httpStatus: error.status }
@@ -57,5 +68,5 @@ export function useMarketData(
   }, [key, symbol, interval]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  return { data: settled?.key === key ? settled.data : LOADING, retry };
+  return { data: currentData(settled, key, `${symbol}|${interval}|`), retry };
 }
