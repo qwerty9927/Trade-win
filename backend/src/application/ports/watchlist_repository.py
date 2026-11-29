@@ -27,3 +27,7 @@ class WatchlistRepository(Protocol):
     async def delete(self, watchlist_id: str) -> bool:
         """Delete a watchlist; return True when a record was removed."""
         ...
+
+    async def distinct_symbols(self) -> list[str]:
+        """Return every symbol in any watchlist, once each, sorted."""
+        ...

@@ -122,6 +122,10 @@ class LiveMarketHub:
         finally:
             self._remove(subscription)
 
+    def viewed_products(self) -> frozenset[ProductId]:
+        """Return the markets that have at least one connected viewer."""
+        return frozenset(self._viewers)
+
     def viewer_count(self) -> int:
         """Return the number of connected viewers across all markets."""
         return sum(len(subs) for subs in self._viewers.values())

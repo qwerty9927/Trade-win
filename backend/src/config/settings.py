@@ -23,6 +23,16 @@ DEFAULT_MARKETS_CACHE_TTL_SECS = "3600"
 DEFAULT_COINBASE_WS_URL = "wss://ws-feed.exchange.coinbase.com"
 DEFAULT_LIVE_MAX_VIEWERS = "100"
 DEFAULT_LIVE_MAX_VIEWERS_PER_CLIENT = "10"
+DEFAULT_COLLECTOR_ENABLED = "false"
+DEFAULT_COLLECTOR_INTERVAL_SECS = "60"
+DEFAULT_COLLECTOR_MAX_PRODUCTS = "50"
+DEFAULT_COLLECTOR_LOOKBACK_DAYS = "7"
+MAX_COLLECTOR_LOOKBACK_DAYS = 365
+MIN_COLLECTOR_INTERVAL_SECS = 10
+MAX_COLLECTOR_INTERVAL_SECS = 3600
+MAX_COLLECTOR_PRODUCTS = 200
+_TRUE_FLAGS = frozenset({"1", "true", "yes", "on"})
+_FALSE_FLAGS = frozenset({"0", "false", "no", "off"})
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 DEFAULT_LOG_LEVEL = "INFO"
 MAX_PORT = 65_535
@@ -45,6 +55,10 @@ class Settings(BaseModel):
     coinbase_ws_url: str = DEFAULT_COINBASE_WS_URL
     live_max_viewers: int = int(DEFAULT_LIVE_MAX_VIEWERS)
     live_max_viewers_per_client: int = int(DEFAULT_LIVE_MAX_VIEWERS_PER_CLIENT)
+    collector_enabled: bool = False
+    collector_interval_secs: int = int(DEFAULT_COLLECTOR_INTERVAL_SECS)
+    collector_max_products: int = int(DEFAULT_COLLECTOR_MAX_PRODUCTS)
+    collector_lookback_days: int = int(DEFAULT_COLLECTOR_LOOKBACK_DAYS)
     log_level: str = DEFAULT_LOG_LEVEL
 
     @classmethod
@@ -86,6 +100,22 @@ class Settings(BaseModel):
         )
         return cls(
             bind_addr=bind_addr,
+            collector_enabled=_parse_flag(
+                _get_value(lookup, "COLLECTOR_ENABLED", DEFAULT_COLLECTOR_ENABLED),
+                "COLLECTOR_ENABLED",
+            ),
+            collector_interval_secs=_parse_positive_int(
+                _get_value(lookup, "COLLECTOR_INTERVAL_SECS", DEFAULT_COLLECTOR_INTERVAL_SECS),
+                "COLLECTOR_INTERVAL_SECS",
+            ),
+            collector_max_products=_parse_positive_int(
+                _get_value(lookup, "COLLECTOR_MAX_PRODUCTS", DEFAULT_COLLECTOR_MAX_PRODUCTS),
+                "COLLECTOR_MAX_PRODUCTS",
+            ),
+            collector_lookback_days=_parse_positive_int(
+                _get_value(lookup, "COLLECTOR_LOOKBACK_DAYS", DEFAULT_COLLECTOR_LOOKBACK_DAYS),
+                "COLLECTOR_LOOKBACK_DAYS",
+            ),
             coinbase_ws_url=_get_value(lookup, "COINBASE_WS_URL", DEFAULT_COINBASE_WS_URL),
             live_max_viewers=live_max_viewers,
             live_max_viewers_per_client=per_client,
@@ -138,11 +168,40 @@ class Settings(BaseModel):
         "markets_cache_ttl_secs",
         "live_max_viewers",
         "live_max_viewers_per_client",
+        "collector_interval_secs",
+        "collector_max_products",
+        "collector_lookback_days",
     )
     @classmethod
     def _validate_positive(cls, value: int) -> int:
         if value <= 0:
             raise ValueError("must be > 0")
+        return value
+
+    @field_validator("collector_lookback_days")
+    @classmethod
+    def _validate_lookback(cls, value: int) -> int:
+        if value > MAX_COLLECTOR_LOOKBACK_DAYS:
+            raise ValueError(
+                f"COLLECTOR_LOOKBACK_DAYS must be at most {MAX_COLLECTOR_LOOKBACK_DAYS}"
+            )
+        return value
+
+    @field_validator("collector_interval_secs")
+    @classmethod
+    def _validate_collector_interval(cls, value: int) -> int:
+        if not MIN_COLLECTOR_INTERVAL_SECS <= value <= MAX_COLLECTOR_INTERVAL_SECS:
+            raise ValueError(
+                "COLLECTOR_INTERVAL_SECS must be between "
+                f"{MIN_COLLECTOR_INTERVAL_SECS} and {MAX_COLLECTOR_INTERVAL_SECS}"
+            )
+        return value
+
+    @field_validator("collector_max_products")
+    @classmethod
+    def _validate_collector_products(cls, value: int) -> int:
+        if value > MAX_COLLECTOR_PRODUCTS:
+            raise ValueError(f"COLLECTOR_MAX_PRODUCTS must be at most {MAX_COLLECTOR_PRODUCTS}")
         return value
 
     @field_validator("cors_origins")
@@ -212,6 +271,15 @@ def _parse_positive_int(raw: str, key: str) -> int:
     if parsed <= 0:
         raise ValueError(f"{key} must be > 0")
     return parsed
+
+
+def _parse_flag(raw: str, key: str) -> bool:
+    lowered = raw.lower()
+    if lowered in _TRUE_FLAGS:
+        return True
+    if lowered in _FALSE_FLAGS:
+        return False
+    raise ValueError(f"{key} must be true or false")
 
 
 def _parse_bind_addr(raw: str) -> tuple[str, int]:

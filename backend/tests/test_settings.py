@@ -42,6 +42,45 @@ def test_reads_and_validates_live_feed_settings() -> None:
             _settings_from(bad)
 
 
+def test_collector_is_off_by_default_and_reads_overrides() -> None:
+    defaults = _settings_from({})
+    assert defaults.collector_enabled is False
+    assert defaults.collector_interval_secs == 60
+    assert defaults.collector_max_products == 50
+    assert defaults.collector_lookback_days == 7
+
+    settings = _settings_from(
+        {
+            "COLLECTOR_ENABLED": "TRUE",
+            "COLLECTOR_INTERVAL_SECS": "30",
+            "COLLECTOR_MAX_PRODUCTS": "5",
+            "COLLECTOR_LOOKBACK_DAYS": "2",
+        }
+    )
+    assert settings.collector_enabled is True
+    assert (settings.collector_interval_secs, settings.collector_max_products) == (30, 5)
+    assert settings.collector_lookback_days == 2
+    for raw in ("false", "0", "no"):
+        assert _settings_from({"COLLECTOR_ENABLED": raw}).collector_enabled is False
+    for flag in ("1", "yes", "on", "true"):
+        assert _settings_from({"COLLECTOR_ENABLED": flag}).collector_enabled is True
+
+
+def test_rejects_invalid_collector_settings() -> None:
+    for bad in (
+        {"COLLECTOR_ENABLED": "maybe"},
+        {"COLLECTOR_INTERVAL_SECS": "0"},
+        {"COLLECTOR_MAX_PRODUCTS": "-1"},
+        {"COLLECTOR_LOOKBACK_DAYS": "x"},
+        {"COLLECTOR_LOOKBACK_DAYS": "400"},
+        {"COLLECTOR_INTERVAL_SECS": "5"},
+        {"COLLECTOR_INTERVAL_SECS": "7200"},
+        {"COLLECTOR_MAX_PRODUCTS": "201"},
+    ):
+        with pytest.raises(ValueError):
+            _settings_from(bad)
+
+
 def test_rejects_invalid_market_data_settings() -> None:
     with pytest.raises(ValueError):
         _settings_from({"COINBASE_REST_URL": "ftp://x"})

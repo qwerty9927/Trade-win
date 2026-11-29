@@ -2,14 +2,19 @@
 
 import asyncio
 import json
-from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+import os
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 import httpx
+import pytest
+from bson import ObjectId
 from fastapi import FastAPI
+from pymongo.asynchronous.database import AsyncDatabase
 
 from api.routes import create_app
 from api.state import AppState
@@ -19,12 +24,14 @@ from application.services.live_market_hub import LiveMarketHub
 from application.services.market_service import MarketService
 from application.services.watchlist_service import WatchlistService
 from application.use_cases.create_watchlist import CreateWatchlist
+from config.settings import Settings
 from domain.entities.market import Candle, Market, MarketStats
 from domain.entities.watchlist import NewWatchlist, Watchlist, WatchlistChanges
 from domain.errors import ConflictError
 from domain.value_objects.interval import Interval
 from domain.value_objects.product_id import ProductId
-from shared.errors import UpstreamError
+from infrastructure.database.mongo import MongoHealth, create_client, ensure_indexes, get_database
+from shared.errors import DatabaseError, UpstreamError
 
 API = "/api/v1"
 FIXTURES_DIR = Path(__file__).parent / "fixtures" / "coinbase"
@@ -85,6 +92,9 @@ class InMemoryWatchlistRepository:
         self._items = [item for item in self._items if item.id != watchlist_id]
         return len(self._items) != before
 
+    async def distinct_symbols(self) -> list[str]:
+        return sorted({symbol for item in self._items for symbol in item.symbols})
+
 
 class FakeHealth:
     """In-memory `DatabaseHealth` fake."""
@@ -140,6 +150,61 @@ class FakeMarketDataProvider:
     def _check(self) -> None:
         if self.failing:
             raise UpstreamError("provider down")
+
+
+class ScriptedCandleProvider(FakeMarketDataProvider):
+    """Returns the last two 1m candles of each requested window and records every call."""
+
+    def __init__(self, *, failing_products: frozenset[ProductId] = frozenset()) -> None:
+        super().__init__()
+        self.failing_products = failing_products
+        self.candle_calls: list[tuple[ProductId, Interval, datetime | None]] = []
+
+    async def get_candles(
+        self,
+        product: ProductId,
+        interval: Interval,
+        end: datetime | None,
+    ) -> list[Candle]:
+        self.candle_calls.append((product, interval, end))
+        if product in self.failing_products:
+            raise UpstreamError(f"{product} unavailable")
+        last = end if end is not None else datetime(2026, 11, 29, tzinfo=UTC)
+        step = timedelta(seconds=interval.seconds)
+        return [
+            Candle(
+                last - step, Decimal("1"), Decimal("2"), Decimal("1"), Decimal("2"), Decimal("3")
+            ),
+            Candle(last, Decimal("2"), Decimal("3"), Decimal("1"), Decimal("1.5"), Decimal("4")),
+        ]
+
+
+class InMemoryCandleRepository:
+    """In-memory `CandleRepository` keyed like the unique Mongo index."""
+
+    def __init__(self) -> None:
+        self.rows: dict[tuple[ProductId, Interval, datetime], Candle] = {}
+        self.failing = False
+
+    async def upsert_many(
+        self, product: ProductId, interval: Interval, candles: Sequence[Candle]
+    ) -> None:
+        if self.failing:
+            raise DatabaseError("database down")
+        self.rows = {**self.rows, **{(product, interval, c.time): c for c in candles}}
+
+
+class InMemoryCollectorState:
+    """In-memory `CollectorStateRepository`."""
+
+    def __init__(self) -> None:
+        self.synced: dict[ProductId, datetime] = {}
+
+    async def get(self, product: ProductId) -> datetime | None:
+        return self.synced.get(product)
+
+    async def set(self, product: ProductId, synced_through: datetime) -> None:
+        self.synced = {**self.synced, product: synced_through}
 
 
 class FakeFeed:
@@ -235,6 +300,40 @@ async def send_raw_request(
     if not response.content:
         return (response.status_code, None)
     return (response.status_code, json.loads(response.text))
+
+
+@asynccontextmanager
+async def mongo_test_database() -> AsyncIterator[AsyncDatabase[dict[str, object]]]:
+    """Yield a fresh, indexed MongoDB database that is dropped afterwards.
+
+    Skips the test unless `MONGODB_TEST_URL` is set.
+    """
+    url = os.environ.get("MONGODB_TEST_URL", "").strip()
+    if not url:
+        pytest.skip("needs MongoDB; set MONGODB_TEST_URL to run integration tests")
+
+    db_name = f"test_{ObjectId()}"
+    defaults = Settings.from_lookup(lambda _key: None)
+    settings = defaults.model_copy(
+        update={
+            "mongodb_url": url,
+            "mongodb_db_name": db_name,
+            "mongodb_server_selection_timeout_ms": 3000,
+        }
+    )
+    client = create_client(settings)
+    db = get_database(client, settings)
+    reachable = False
+    try:
+        reachable = await MongoHealth(db).ping()
+        if not reachable:
+            pytest.fail("MongoDB not reachable")
+        await ensure_indexes(db)
+        yield db
+    finally:
+        if reachable:
+            await client.drop_database(db_name)
+        await client.close()
 
 
 def load_fixture_text(name: str) -> str:

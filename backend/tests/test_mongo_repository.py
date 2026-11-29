@@ -3,22 +3,14 @@
 Run with: `MONGODB_TEST_URL=mongodb://localhost:27017 pytest -m integration`
 """
 
-import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import pytest
-from bson import ObjectId
 
-from config.settings import Settings
+from conftest import mongo_test_database
 from domain.entities.watchlist import NewWatchlist, WatchlistChanges
 from domain.errors import ConflictError
-from infrastructure.database.mongo import (
-    MongoHealth,
-    create_client,
-    ensure_indexes,
-    get_database,
-)
 from infrastructure.repositories.watchlist_repository_impl import (
     MongoWatchlistRepository,
 )
@@ -61,29 +53,5 @@ async def test_invalid_object_id_is_treated_as_missing() -> None:
 
 @asynccontextmanager
 async def _with_repository() -> AsyncIterator[MongoWatchlistRepository]:
-    url = os.environ.get("MONGODB_TEST_URL", "").strip()
-    if not url:
-        pytest.skip("needs MongoDB; set MONGODB_TEST_URL to run integration tests")
-
-    db_name = f"test_{ObjectId()}"
-    defaults = Settings.from_lookup(lambda _key: None)
-    settings = defaults.model_copy(
-        update={
-            "mongodb_url": url,
-            "mongodb_db_name": db_name,
-            "mongodb_server_selection_timeout_ms": 3000,
-        }
-    )
-    client = create_client(settings)
-    db = get_database(client, settings)
-    reachable = False
-    try:
-        reachable = await MongoHealth(db).ping()
-        if not reachable:
-            pytest.fail("MongoDB not reachable")
-        await ensure_indexes(db)
+    async with mongo_test_database() as db:
         yield MongoWatchlistRepository(db, indexes_ensured=True)
-    finally:
-        if reachable:
-            await client.drop_database(db_name)
-        await client.close()

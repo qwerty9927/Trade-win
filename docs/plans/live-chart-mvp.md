@@ -37,20 +37,19 @@ Goal: the open chart's last candle updates in real time.
 - [ ] tests: `CandleBuilder`, hub with a fake feed, `tests/live_ws.rs` (real socket on `127.0.0.1:0`)
 - [ ] frontend: `NEXT_PUBLIC_WS_URL`, `lib/market/{applyTrade,liveSocket}` + tests, live wiring in `ChartView`
 
-### Slice 3: Trade collection (plan phase 2)
-Goal: every trade for watchlist pairs and viewed pairs is stored with no gaps; 1m candles are built.
-- [ ] schema: `trades` time-series, `candles` unique `(product_id, interval, time)`, `collector_state`; update `migrations/README.md`
-- [ ] domain: `GapDetector` (pure)
-- [ ] application: `TradeRepository`, `CandleRepository`, `CollectorStateRepository` ports; `IngestTrades`, `BackfillTrades` use cases; `Collector` service (re-reads watchlists every 60s, `CancellationToken`)
-- [ ] infrastructure: Mongo repositories (`Decimal` ↔ `Decimal128` helper with a round-trip test)
-- [ ] main: start the collector behind `COLLECTOR_ENABLED`
-- [ ] tests: `GapDetector`, collector with fakes (duplicates, gap → backfill, resume), `#[ignore]` Mongo tests
+### Slice 3: 1m candle collection (plan phase 2, revised)
+Goal: Coinbase's 1-minute candles are stored for watchlist pairs and viewed pairs, with missed minutes refilled after downtime. Raw trades are not stored (decision 2026-11-29).
+- [x] domain: `domain/services/candle_sync.plan_sync` (pure window planning: 10-minute overlap, 300-candle windows, lookback clamp)
+- [x] application: `CandleRepository`, `CollectorStateRepository` ports, `WatchlistRepository.distinct_symbols`; `SyncCandles` use case; `CandleCollector` service (60s loop, watchlist ∪ viewed pairs, capped, per-pair error isolation); `LiveMarketHub.viewed_products`
+- [x] infrastructure: Mongo candle and collector-state repositories, `IndexGuard`, `Decimal` ↔ `Decimal128` helper with round-trip tests; `candles` unique index
+- [x] main/config: `COLLECTOR_ENABLED`, `COLLECTOR_INTERVAL_SECS`, `COLLECTOR_MAX_PRODUCTS`, `COLLECTOR_LOOKBACK_DAYS`
+- [x] tests: window planning, `SyncCandles` and `CandleCollector` with fakes, Mongo integration tests
 
 ### Slice 4: Verification (plan phase 5)
-- [ ] `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test`
-- [ ] `MONGODB_TEST_URL=… cargo test -- --ignored`
+- [ ] `.venv/bin/pytest && .venv/bin/ruff check src tests && .venv/bin/mypy src tests`
+- [ ] `MONGODB_TEST_URL=… .venv/bin/pytest -m integration`
 - [ ] `npm run test:coverage && npm run lint && npm run typecheck && npm run build`
-- [ ] Browser check: switch pairs and intervals, live candle moves, reconnect after a backend restart, stored trade ids have no gaps
+- [ ] Browser check: switch pairs and intervals, live candle moves, reconnect after a backend restart, stored 1m candles have no missing minutes across a backend restart
 
 ## Process per slice
 TDD (red → green → refactor) → `code-reviewer` + `security-reviewer` (external API, user input, DB writes, WebSocket origin) → fix CRITICAL/HIGH → **Gate 2** (diff summary + commit message) → commit.

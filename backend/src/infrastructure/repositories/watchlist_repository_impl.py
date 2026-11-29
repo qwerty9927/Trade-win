@@ -1,6 +1,5 @@
 """MongoDB implementation of `WatchlistRepository`."""
 
-import asyncio
 from collections.abc import Mapping
 from datetime import datetime
 
@@ -13,7 +12,7 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from domain.entities.watchlist import NewWatchlist, Watchlist, WatchlistChanges
 from domain.errors import ConflictError
-from infrastructure.database.mongo import WATCHLIST_COLLECTION, ensure_indexes
+from infrastructure.database.mongo import WATCHLIST_COLLECTION, IndexGuard
 from shared.errors import DatabaseError
 from shared.helpers import ensure_utc, now_utc_ms
 
@@ -27,16 +26,14 @@ class MongoWatchlistRepository:
         *,
         indexes_ensured: bool = False,
     ) -> None:
-        self._db = db
         self._collection: AsyncCollection[dict[str, object]] = db.get_collection(
             WATCHLIST_COLLECTION
         )
-        self._indexes_ensured = indexes_ensured
-        self._index_lock = asyncio.Lock()
+        self._indexes = IndexGuard(db, ensured=indexes_ensured)
 
     async def list_page(self, skip: int, limit: int) -> tuple[list[Watchlist], int]:
         """Return a page ordered newest first along with the total document count."""
-        await self._ensure_indexes_once()
+        await self._indexes.ensure()
         try:
             cursor = (
                 self._collection.find({})
@@ -63,7 +60,7 @@ class MongoWatchlistRepository:
 
     async def create(self, new: NewWatchlist) -> Watchlist:
         """Insert a new watchlist; raise ConflictError when name is taken."""
-        await self._ensure_indexes_once()
+        await self._indexes.ensure()
         timestamp = now_utc_ms()
         oid = ObjectId()
         symbols = list(new.symbols)
@@ -94,7 +91,7 @@ class MongoWatchlistRepository:
         oid = _parse_object_id(watchlist_id)
         if oid is None:
             return None
-        await self._ensure_indexes_once()
+        await self._indexes.ensure()
         fields = _build_set_fields(changes)
         try:
             doc = await self._collection.find_one_and_update(
@@ -119,17 +116,13 @@ class MongoWatchlistRepository:
             raise DatabaseError(f"database error: {exc}") from exc
         return result.deleted_count == 1
 
-    async def _ensure_indexes_once(self) -> None:
-        if self._indexes_ensured:
-            return
-        async with self._index_lock:
-            if self._indexes_ensured:
-                return
-            try:
-                await ensure_indexes(self._db)
-            except PyMongoError as exc:
-                raise DatabaseError(f"database error: {exc}") from exc
-            self._indexes_ensured = True
+    async def distinct_symbols(self) -> list[str]:
+        """Return every symbol in any watchlist, once each, sorted."""
+        try:
+            values = await self._collection.distinct("symbols")
+        except PyMongoError as exc:
+            raise DatabaseError(f"database error: {exc}") from exc
+        return sorted({value for value in values if isinstance(value, str)})
 
 
 def _parse_object_id(raw_id: str) -> ObjectId | None:

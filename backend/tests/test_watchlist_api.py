@@ -41,6 +41,9 @@ class _BrokenRepository:
     async def delete(self, watchlist_id: str) -> bool:
         raise DatabaseError("secret")
 
+    async def distinct_symbols(self) -> list[str]:
+        raise DatabaseError("secret")
+
 
 async def test_create_normalizes_and_dedupes_symbols() -> None:
     app = build_test_app()
