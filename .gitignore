@@ -1,0 +1,15 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Rust (backend)
+backend/target/
+
+# Node (frontend) — see frontend/.gitignore for the rest
+node_modules/
