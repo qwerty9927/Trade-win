@@ -1,0 +1,221 @@
+"""Shared test fakes and ASGI request helpers for backend tests."""
+
+import json
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import httpx
+from fastapi import FastAPI
+
+from api.routes import create_app
+from api.state import AppState
+from application.ports.market_data_provider import MarketDataProvider
+from application.services.market_service import MarketService
+from application.services.watchlist_service import WatchlistService
+from application.use_cases.create_watchlist import CreateWatchlist
+from domain.entities.market import Candle, Market, MarketStats
+from domain.entities.watchlist import NewWatchlist, Watchlist, WatchlistChanges
+from domain.errors import ConflictError
+from domain.value_objects.interval import Interval
+from domain.value_objects.product_id import ProductId
+from shared.errors import UpstreamError
+
+API = "/api/v1"
+FIXTURES_DIR = Path(__file__).parent / "fixtures" / "coinbase"
+
+
+class InMemoryWatchlistRepository:
+    """In-memory `WatchlistRepository` fake for HTTP API tests."""
+
+    def __init__(self) -> None:
+        self._items: list[Watchlist] = []
+        self._next_id = 0
+
+    async def list_page(self, skip: int, limit: int) -> tuple[list[Watchlist], int]:
+        newest_first = list(reversed(self._items))
+        return (newest_first[skip : skip + limit], len(self._items))
+
+    async def get(self, watchlist_id: str) -> Watchlist | None:
+        for item in self._items:
+            if item.id == watchlist_id:
+                return item
+        return None
+
+    async def create(self, new: NewWatchlist) -> Watchlist:
+        if any(item.name == new.name for item in self._items):
+            raise ConflictError.watchlist_name_taken(new.name)
+        self._next_id += 1
+        now = datetime.now(UTC)
+        created = Watchlist(
+            id=f"{self._next_id:024x}",
+            name=new.name,
+            symbols=list(new.symbols),
+            created_at=now,
+            updated_at=now,
+        )
+        self._items.append(created)
+        return created
+
+    async def update(self, watchlist_id: str, changes: WatchlistChanges) -> Watchlist | None:
+        current = await self.get(watchlist_id)
+        if current is None:
+            return None
+        if changes.name is not None and any(
+            item.name == changes.name and item.id != watchlist_id for item in self._items
+        ):
+            raise ConflictError.watchlist_name_taken(changes.name)
+        updated = Watchlist(
+            id=current.id,
+            name=current.name if changes.name is None else changes.name,
+            symbols=list(current.symbols) if changes.symbols is None else list(changes.symbols),
+            created_at=current.created_at,
+            updated_at=datetime.now(UTC),
+        )
+        self._items = [updated if item.id == watchlist_id else item for item in self._items]
+        return updated
+
+    async def delete(self, watchlist_id: str) -> bool:
+        before = len(self._items)
+        self._items = [item for item in self._items if item.id != watchlist_id]
+        return len(self._items) != before
+
+
+class FakeHealth:
+    """In-memory `DatabaseHealth` fake."""
+
+    def __init__(self, up: bool = True) -> None:
+        self.up = up
+
+    async def ping(self) -> bool:
+        return self.up
+
+
+class FakeMarketDataProvider:
+    """Serves BTC-USD, ETH-USD, ETH-EUR, and SOL-USD and counts provider calls."""
+
+    def __init__(self, *, failing: bool = False) -> None:
+        self.failing = failing
+        self.list_calls = 0
+        self.stats_calls = 0
+
+    async def list_markets(self) -> list[Market]:
+        self.list_calls += 1
+        self._check()
+        return [
+            _make_market("SOL-USD", "Solana", "US Dollar"),
+            _make_market("ETH-EUR", "Ether", "Euro"),
+            _make_market("BTC-USD", "Bitcoin", "US Dollar"),
+            _make_market("ETH-USD", "Ether", "US Dollar"),
+        ]
+
+    async def get_candles(
+        self,
+        product: ProductId,
+        interval: Interval,
+        end: datetime | None,
+    ) -> list[Candle]:
+        self._check()
+        return [
+            _make_candle(0, interval, "105"),
+            _make_candle(1, interval, "95.5"),
+        ]
+
+    async def get_stats(self, product: ProductId) -> MarketStats:
+        self.stats_calls += 1
+        self._check()
+        return MarketStats(
+            open=Decimal("200"),
+            high=Decimal("210"),
+            low=Decimal("190"),
+            last=Decimal("190"),
+            volume=Decimal("12.5"),
+        )
+
+    def _check(self) -> None:
+        if self.failing:
+            raise UpstreamError("provider down")
+
+
+def build_test_app(
+    *,
+    database_up: bool = True,
+    provider: MarketDataProvider | None = None,
+    ttl_secs: float = 60.0,
+) -> FastAPI:
+    """Construct the FastAPI app backed by in-memory test fakes."""
+    repository = InMemoryWatchlistRepository()
+    resolved_provider = FakeMarketDataProvider() if provider is None else provider
+    state = AppState(
+        markets=MarketService(resolved_provider, ttl_secs=ttl_secs),
+        watchlists=WatchlistService(repository),
+        create_watchlist=CreateWatchlist(repository),
+        database_health=FakeHealth(up=database_up),
+    )
+    return create_app(state, ["http://localhost:3000"])
+
+
+async def send_request(
+    app: FastAPI,
+    method: str,
+    uri: str,
+    body: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
+) -> tuple[int, Any]:
+    """Send an in-process JSON ASGI request and return `(status_code, parsed_json_or_none)`."""
+    transport = httpx.ASGITransport(app=app)
+    request_headers = dict(headers) if headers is not None else {}
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        if body is not None:
+            response = await client.request(method, uri, json=body, headers=request_headers)
+        else:
+            response = await client.request(method, uri, headers=request_headers)
+
+    if not response.content:
+        return (response.status_code, None)
+    return (response.status_code, json.loads(response.text))
+
+
+async def send_raw_request(
+    app: FastAPI,
+    method: str,
+    uri: str,
+    content: bytes,
+    headers: dict[str, str] | None = None,
+) -> tuple[int, Any]:
+    """Send an in-process raw-byte ASGI request and return `(status_code, json_or_none)`."""
+    transport = httpx.ASGITransport(app=app)
+    request_headers = dict(headers) if headers is not None else {}
+    request_headers.setdefault("Content-Type", "application/json")
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        response = await client.request(method, uri, content=content, headers=request_headers)
+
+    if not response.content:
+        return (response.status_code, None)
+    return (response.status_code, json.loads(response.text))
+
+
+def load_fixture_text(name: str) -> str:
+    """Read raw JSON fixture text from `tests/fixtures/coinbase/`."""
+    return (FIXTURES_DIR / name).read_text(encoding="utf-8")
+
+
+def _make_market(product_id: str, base_name: str, quote_name: str) -> Market:
+    return Market(
+        id=ProductId.parse(product_id),
+        base_name=base_name,
+        quote_name=quote_name,
+        price_increment=Decimal("0.01"),
+    )
+
+
+def _make_candle(index: int, interval: Interval, close: str) -> Candle:
+    return Candle(
+        time=datetime.fromtimestamp(1_795_824_000 + index * interval.seconds, tz=UTC),
+        open=Decimal("100"),
+        high=Decimal("110"),
+        low=Decimal("90"),
+        close=Decimal(close),
+        volume=Decimal("1.5"),
+    )
