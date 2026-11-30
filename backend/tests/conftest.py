@@ -14,6 +14,7 @@ import httpx
 import pytest
 from bson import ObjectId
 from fastapi import FastAPI
+from pymongo import ASCENDING, DESCENDING
 from pymongo.asynchronous.database import AsyncDatabase
 
 from api.routes import create_app
@@ -30,7 +31,13 @@ from domain.entities.watchlist import NewWatchlist, Watchlist, WatchlistChanges
 from domain.errors import ConflictError
 from domain.value_objects.interval import Interval
 from domain.value_objects.product_id import ProductId
-from infrastructure.database.mongo import MongoHealth, create_client, ensure_indexes, get_database
+from infrastructure.database.mongo import (
+    MongoHealth,
+    create_client,
+    get_database,
+)
+from infrastructure.repositories.candle_repository_impl import CANDLE_COLLECTION
+from infrastructure.repositories.watchlist_repository_impl import WATCHLIST_COLLECTION
 from shared.errors import DatabaseError, UpstreamError
 
 API = "/api/v1"
@@ -328,12 +335,23 @@ async def mongo_test_database() -> AsyncIterator[AsyncDatabase[dict[str, object]
         reachable = await MongoHealth(db).ping()
         if not reachable:
             pytest.fail("MongoDB not reachable")
-        await ensure_indexes(db)
+        await _create_test_indexes(db)
         yield db
     finally:
         if reachable:
             await client.drop_database(db_name)
         await client.close()
+
+
+async def _create_test_indexes(db: AsyncDatabase[dict[str, object]]) -> None:
+    watchlists = db.get_collection(WATCHLIST_COLLECTION)
+    await watchlists.create_index([("name", ASCENDING)], unique=True)
+    await watchlists.create_index([("created_at", DESCENDING), ("_id", DESCENDING)])
+    candles = db.get_collection(CANDLE_COLLECTION)
+    await candles.create_index(
+        [("product_id", ASCENDING), ("interval", ASCENDING), ("time", ASCENDING)],
+        unique=True,
+    )
 
 
 def load_fixture_text(name: str) -> str:

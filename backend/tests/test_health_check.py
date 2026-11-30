@@ -96,7 +96,6 @@ async def test_lifespan_closes_mongo_even_when_coinbase_aclose_fails(
     fake_mongo = _FakeMongoClient()
     monkeypatch.setattr(app_main, "create_client", lambda _settings: fake_mongo)
     monkeypatch.setattr(app_main, "get_database", lambda client, _settings: client.get_database(""))
-    monkeypatch.setattr(app_main, "try_ensure_indexes", _noop_indexes)
     monkeypatch.setattr(
         app_main,
         "CoinbaseClient",
@@ -118,7 +117,3 @@ def test_create_production_app_does_not_mutate_root_logging(
     monkeypatch.setattr(logging, "basicConfig", spy)
     app_main.create_production_app(Settings.from_lookup(lambda _key: None))
     assert spy.called is False
-
-
-async def _noop_indexes(_db: object) -> bool:
-    return True

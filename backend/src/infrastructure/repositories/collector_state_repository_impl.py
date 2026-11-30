@@ -7,9 +7,10 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import PyMongoError
 
 from domain.value_objects.product_id import ProductId
-from infrastructure.database.mongo import COLLECTOR_STATE_COLLECTION
 from shared.errors import DatabaseError
 from shared.helpers import ensure_utc, now_utc_ms
+
+COLLECTOR_STATE_COLLECTION = "collector_state"
 
 
 class MongoCollectorStateRepository:

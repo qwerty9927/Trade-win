@@ -50,6 +50,6 @@ async def test_corrupt_mongo_document_raises_database_error() -> None:
     oid_str = str(ObjectId())
     for doc in corrupt_docs:
         fake_db = cast(AsyncDatabase[dict[str, object]], _FakeDatabase(doc))
-        repo = MongoWatchlistRepository(fake_db, indexes_ensured=True)
+        repo = MongoWatchlistRepository(fake_db)
         with pytest.raises(DatabaseError):
             await repo.get(oid_str)

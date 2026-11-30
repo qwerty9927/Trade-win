@@ -66,7 +66,7 @@ backend/
     │   ├── value_objects/        # WatchlistName, Symbol, ProductId, Interval
     │   └── errors.py             # DomainError hierarchy
     ├── infrastructure/
-    │   ├── database/             # mongo.py (client, indexes, health), decimal128.py
+    │   ├── database/             # mongo.py (client, health), decimal128.py
     │   ├── repositories/         # Mongo watchlist, candle and collector-state repositories
     │   └── external/coinbase/    # CoinbaseClient + wire parsing
     └── shared/

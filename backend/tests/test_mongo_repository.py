@@ -54,4 +54,4 @@ async def test_invalid_object_id_is_treated_as_missing() -> None:
 @asynccontextmanager
 async def _with_repository() -> AsyncIterator[MongoWatchlistRepository]:
     async with mongo_test_database() as db:
-        yield MongoWatchlistRepository(db, indexes_ensured=True)
+        yield MongoWatchlistRepository(db)

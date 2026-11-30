@@ -12,22 +12,17 @@ from domain.entities.market import Candle
 from domain.value_objects.interval import Interval
 from domain.value_objects.product_id import ProductId
 from infrastructure.database.decimal128 import to_decimal128
-from infrastructure.database.mongo import CANDLE_COLLECTION, IndexGuard
 from shared.errors import DatabaseError
 from shared.helpers import ensure_utc, now_utc_ms
+
+CANDLE_COLLECTION = "candles"
 
 
 class MongoCandleRepository:
     """Stores one document per `(product_id, interval, time)`, replacing it on every write."""
 
-    def __init__(
-        self,
-        db: AsyncDatabase[dict[str, object]],
-        *,
-        indexes_ensured: bool = False,
-    ) -> None:
+    def __init__(self, db: AsyncDatabase[dict[str, object]]) -> None:
         self._collection: AsyncCollection[dict[str, object]] = db.get_collection(CANDLE_COLLECTION)
-        self._indexes = IndexGuard(db, ensured=indexes_ensured)
 
     async def upsert_many(
         self, product: ProductId, interval: Interval, candles: Sequence[Candle]
@@ -35,7 +30,6 @@ class MongoCandleRepository:
         """Insert or replace each candle in one unordered bulk write."""
         if not candles:
             return
-        await self._indexes.ensure()
         updated_at = now_utc_ms()
         operations: list[ReplaceOne[dict[str, object]]] = []
         for candle in candles:

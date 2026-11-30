@@ -22,7 +22,6 @@ from infrastructure.database.mongo import (
     MongoHealth,
     create_client,
     get_database,
-    try_ensure_indexes,
 )
 from infrastructure.external.coinbase.client import CoinbaseClient
 from infrastructure.external.coinbase.feed import CoinbaseFeed
@@ -82,14 +81,13 @@ async def _app_lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
             max_viewers_per_client=settings.live_max_viewers_per_client,
         )
         stack.push_async_callback(live.aclose)
-        indexes_ensured = await try_ensure_indexes(db)
-        repository = MongoWatchlistRepository(db, indexes_ensured=indexes_ensured)
+        repository = MongoWatchlistRepository(db)
         markets = MarketService(coinbase, settings.markets_cache_ttl)
         if settings.collector_enabled:
             collector = CandleCollector(
                 SyncCandles(
                     coinbase,
-                    MongoCandleRepository(db, indexes_ensured=indexes_ensured),
+                    MongoCandleRepository(db),
                     MongoCollectorStateRepository(db),
                     overlap=COLLECTOR_OVERLAP,
                     lookback=timedelta(days=settings.collector_lookback_days),

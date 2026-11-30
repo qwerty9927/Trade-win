@@ -14,8 +14,10 @@ from domain.entities.market import Candle
 from domain.entities.watchlist import NewWatchlist
 from domain.value_objects.interval import Interval
 from domain.value_objects.product_id import ProductId
-from infrastructure.database.mongo import CANDLE_COLLECTION
-from infrastructure.repositories.candle_repository_impl import MongoCandleRepository
+from infrastructure.repositories.candle_repository_impl import (
+    CANDLE_COLLECTION,
+    MongoCandleRepository,
+)
 from infrastructure.repositories.collector_state_repository_impl import (
     MongoCollectorStateRepository,
 )
@@ -69,7 +71,7 @@ async def test_collector_state_round_trip() -> None:
 
 async def test_distinct_symbols_across_watchlists() -> None:
     async with mongo_test_database() as db:
-        repo = MongoWatchlistRepository(db, indexes_ensured=True)
+        repo = MongoWatchlistRepository(db)
         await repo.create(NewWatchlist(name="A", symbols=["ETH-USD", "BTC-USD"]))
         await repo.create(NewWatchlist(name="B", symbols=["BTC-USD"]))
         await repo.create(NewWatchlist(name="C", symbols=[]))
