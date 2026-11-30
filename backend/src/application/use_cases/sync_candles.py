@@ -8,8 +8,9 @@ from datetime import datetime, timedelta
 from application.ports.candle_repository import CandleRepository
 from application.ports.collector_state_repository import CollectorStateRepository
 from application.ports.market_data_provider import MarketDataProvider
+from domain.constants.candle_sync import CANDLES_PER_WINDOW, MINUTE
 from domain.entities.market import Candle
-from domain.services.candle_sync import CANDLES_PER_WINDOW, MINUTE, plan_sync
+from domain.services.candle_sync import plan_sync
 from domain.value_objects.interval import Interval
 from domain.value_objects.product_id import ProductId
 from shared.helpers import format_utc_seconds

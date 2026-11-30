@@ -3,11 +3,8 @@
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+from domain.constants.watchlist import MAX_SYMBOL_LEN, MAX_SYMBOLS, SYMBOL_PUNCTUATION
 from domain.errors import ValidationError
-
-MAX_SYMBOLS = 200
-MAX_SYMBOL_LEN = 32
-SYMBOL_PUNCTUATION = frozenset(":._-")
 
 
 @dataclass(frozen=True, slots=True)

@@ -4,10 +4,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 
+from domain.constants.market import PERCENT_CALC_PRECISION, PERCENT_PRECISION
 from domain.value_objects.product_id import ProductId
-
-PERCENT_PRECISION = Decimal("0.01")
-PERCENT_CALC_PRECISION = 50
 
 
 @dataclass(frozen=True, slots=True)

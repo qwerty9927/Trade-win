@@ -8,12 +8,13 @@ from pathlib import Path
 
 import pytest
 
+from domain.constants.watchlist import MAX_NAME_LEN, MAX_SYMBOLS
 from domain.entities.market import Market, MarketQuery, MarketStats
 from domain.errors import ConflictError, ValidationError
 from domain.value_objects.interval import Interval
 from domain.value_objects.product_id import ProductId
-from domain.value_objects.symbol import MAX_SYMBOLS, parse_symbols
-from domain.value_objects.watchlist_name import MAX_NAME_LEN, WatchlistName
+from domain.value_objects.symbol import parse_symbols
+from domain.value_objects.watchlist_name import WatchlistName
 from shared.pagination import Pagination
 
 

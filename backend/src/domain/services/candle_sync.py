@@ -9,10 +9,8 @@ candles, which is the most one provider request returns.
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from domain.constants.candle_sync import CANDLES_PER_WINDOW, MINUTE
 from shared.helpers import ensure_utc
-
-CANDLES_PER_WINDOW = 300
-MINUTE = timedelta(minutes=1)
 
 
 @dataclass(frozen=True, slots=True)

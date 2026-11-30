@@ -3,7 +3,8 @@
 import itertools
 from datetime import UTC, datetime, timedelta
 
-from domain.services.candle_sync import CANDLES_PER_WINDOW, plan_sync
+from domain.constants.candle_sync import CANDLES_PER_WINDOW
+from domain.services.candle_sync import plan_sync
 
 NOW = datetime(2026, 11, 29, 12, 30, 45, tzinfo=UTC)
 NOW_MINUTE = datetime(2026, 11, 29, 12, 30, tzinfo=UTC)

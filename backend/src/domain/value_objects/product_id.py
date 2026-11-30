@@ -2,9 +2,8 @@
 
 from dataclasses import dataclass
 
+from domain.constants.market import MAX_CODE_LEN
 from domain.errors import ValidationError
-
-MAX_CODE_LEN = 12
 
 
 @dataclass(frozen=True, slots=True, order=True)

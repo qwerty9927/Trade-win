@@ -2,9 +2,8 @@
 
 from dataclasses import dataclass
 
+from domain.constants.watchlist import MAX_NAME_LEN
 from domain.errors import ValidationError
-
-MAX_NAME_LEN = 64
 
 
 @dataclass(frozen=True, slots=True)

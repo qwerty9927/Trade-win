@@ -11,12 +11,11 @@ from api.dto.market import (
     MarketListQuery,
 )
 from api.dto.watchlist import PageQuery, WatchlistCreate, WatchlistUpdate
+from domain.constants.watchlist import MAX_NAME_LEN, MAX_SYMBOLS
 from domain.entities.market import MarketQuery
 from domain.entities.watchlist import WatchlistChanges
 from domain.errors import ValidationError
 from domain.value_objects.interval import Interval
-from domain.value_objects.symbol import MAX_SYMBOLS
-from domain.value_objects.watchlist_name import MAX_NAME_LEN
 from shared.helpers import format_decimal
 from shared.pagination import (
     DEFAULT_PAGE_SIZE,
