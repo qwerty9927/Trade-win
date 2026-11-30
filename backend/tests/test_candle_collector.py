@@ -21,7 +21,6 @@ from shared.errors import DatabaseError
 BTC = ProductId.parse("BTC-USD")
 ETH = ProductId.parse("ETH-USD")
 SOL = ProductId.parse("SOL-USD")
-ETH_EUR = ProductId.parse("ETH-EUR")
 NOW = datetime(2026, 11, 29, 12, 30, 45, tzinfo=UTC)
 
 

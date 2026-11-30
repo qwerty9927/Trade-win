@@ -142,11 +142,6 @@ class Settings(BaseModel):
         return port
 
     @property
-    def mongodb_server_selection_timeout_secs(self) -> float:
-        """Return MongoDB server selection timeout in seconds."""
-        return self.mongodb_server_selection_timeout_ms / MS_PER_SECOND
-
-    @property
     def market_data_timeout_secs(self) -> float:
         """Return external market data HTTP timeout in seconds."""
         return self.market_data_timeout_ms / MS_PER_SECOND

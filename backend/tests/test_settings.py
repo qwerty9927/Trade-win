@@ -19,7 +19,6 @@ def test_uses_defaults_when_env_is_empty() -> None:
     assert settings.port == 8000
     assert settings.mongodb_db_name == DEFAULT_DB_NAME
     assert settings.cors_origins == ["http://localhost:3000"]
-    assert settings.mongodb_server_selection_timeout_secs == 5.0
     assert settings.coinbase_rest_url == DEFAULT_COINBASE_REST_URL
     assert settings.market_data_timeout_secs == 10.0
     assert settings.markets_cache_ttl == 3600.0
