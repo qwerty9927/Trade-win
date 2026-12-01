@@ -12,23 +12,39 @@ export function failure(status: number, error: string): Response {
 }
 
 /**
- * Forwards a GET to the backend (server-side only) and relays its envelope and status code.
- * Non-envelope replies become 502; a network failure becomes 503.
+ * Forwards a request to the backend (server-side only) and relays its envelope and status code.
+ * 204 replies pass through empty; non-envelope replies become 502; network failures become 503.
  */
-export async function proxyGet(path: string, fetchImpl: FetchLike = fetch): Promise<Response> {
+export async function proxyRequest(
+  path: string,
+  init: RequestInit = {},
+  fetchImpl: FetchLike = fetch,
+): Promise<Response> {
   let upstream: Response;
   try {
     upstream = await fetchImpl(`${getApiBaseUrl()}${path}`, {
+      ...init,
       cache: "no-store",
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", ...init.headers },
       signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     });
   } catch {
     return failure(503, "Backend unreachable");
+  }
+  if (upstream.status === 204) {
+    return new Response(null, { status: 204 });
   }
   const body: unknown = await upstream.json().catch(() => null);
   if (!isApiResponse(body)) {
     return failure(502, "Unexpected response from backend");
   }
   return Response.json(body, { status: upstream.status });
+}
+
+/**
+ * Forwards a GET to the backend (server-side only) and relays its envelope and status code.
+ * Non-envelope replies become 502; a network failure becomes 503.
+ */
+export function proxyGet(path: string, fetchImpl: FetchLike = fetch): Promise<Response> {
+  return proxyRequest(path, { method: "GET" }, fetchImpl);
 }

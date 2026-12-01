@@ -2,6 +2,7 @@
 
 import {
   CandlestickSeries,
+  CrosshairMode,
   HistogramSeries,
   type IChartApi,
   type ISeriesApi,
@@ -12,6 +13,14 @@ import {
 import { useEffect, useRef } from "react";
 
 import { candleOptions, chartOptions, readPalette, withAlpha } from "@/components/chart/chartTheme";
+import { DrawingPrimitive } from "@/components/chart/drawings/DrawingPrimitive";
+import { useDrawingController } from "@/components/chart/drawings/useDrawingController";
+import type {
+  ChartDrawing,
+  CreateDrawingPayload,
+  UpdateDrawingPayload,
+} from "@/lib/api/types";
+import { type AnyRailToolId, isCursorTool } from "@/lib/drawings/catalog";
 import { type ChartBar, diffBars, isUpBar } from "@/lib/market/candles";
 import { decimalsFor } from "@/lib/market/format";
 
@@ -22,13 +31,28 @@ interface ChartApi {
   readonly chart: IChartApi;
   readonly candles: ISeriesApi<"Candlestick">;
   readonly volume: ISeriesApi<"Histogram">;
+  readonly primitive: DrawingPrimitive;
 }
 
 interface PriceChartProps {
+  readonly symbol: string;
   readonly bars: readonly ChartBar[];
   readonly priceIncrement: string;
   /** Hovered bar, or `null` when the crosshair leaves the chart. */
   readonly onHover: (bar: ChartBar | null) => void;
+  readonly activeToolId: AnyRailToolId;
+  readonly drawings: readonly ChartDrawing[];
+  readonly selectedDrawingId: string | null;
+  readonly onSelectDrawing: (id: string | null) => void;
+  readonly onToolComplete: () => void;
+  readonly onCreateDrawing: (payload: CreateDrawingPayload) => Promise<ChartDrawing | null>;
+  readonly onUpdateDrawing: (
+    id: string,
+    payload: UpdateDrawingPayload,
+  ) => Promise<ChartDrawing | null>;
+  readonly onDeleteDrawing: (id: string) => Promise<void>;
+  readonly onRequestAnnotationEdit: (drawingId: string) => void;
+  readonly onRegisterCancelDraft: (fn: () => void) => void;
 }
 
 function candlePoint({ time, open, high, low, close }: ChartBar) {
@@ -44,8 +68,23 @@ function volumePoints(bars: readonly ChartBar[]) {
   }));
 }
 
-/** Candlesticks + volume histogram (lightweight-charts v5). Created once; data swapped in place. */
-export function PriceChart({ bars, priceIncrement, onHover }: PriceChartProps) {
+/** Candlesticks + volume histogram + drawing primitive (lightweight-charts v5). */
+export function PriceChart({
+  symbol,
+  bars,
+  priceIncrement,
+  onHover,
+  activeToolId,
+  drawings,
+  selectedDrawingId,
+  onSelectDrawing,
+  onToolComplete,
+  onCreateDrawing,
+  onUpdateDrawing,
+  onDeleteDrawing,
+  onRequestAnnotationEdit,
+  onRegisterCancelDraft,
+}: PriceChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ChartApi | null>(null);
   const barsRef = useRef(bars);
@@ -67,11 +106,15 @@ export function PriceChart({ bars, priceIncrement, onHover }: PriceChartProps) {
       lastValueVisible: false,
       priceLineVisible: false,
     });
+    const primitive = new DrawingPrimitive();
+    candles.attachPrimitive(primitive);
+
     chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
     candles.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.22 } });
 
     const onMove = (param: MouseEventParams) => {
-      const hovered = param.time === undefined ? null : barsRef.current.find((b) => b.time === param.time);
+      const hovered =
+        param.time === undefined ? null : barsRef.current.find((b) => b.time === param.time);
       onHoverRef.current(hovered ?? null);
     };
     chart.subscribeCrosshairMove(onMove);
@@ -85,14 +128,45 @@ export function PriceChart({ bars, priceIncrement, onHover }: PriceChartProps) {
     };
     scheme.addEventListener("change", onScheme);
 
-    apiRef.current = { chart, candles, volume };
+    apiRef.current = { chart, candles, volume, primitive };
     return () => {
       scheme.removeEventListener("change", onScheme);
       chart.unsubscribeCrosshairMove(onMove);
+      candles.detachPrimitive(primitive);
       chart.remove();
       apiRef.current = null;
     };
   }, []);
+
+  const { hoveredId, cancelDraft } = useDrawingController({
+    containerRef,
+    apiRef,
+    symbol,
+    bars,
+    priceIncrement,
+    activeToolId,
+    drawings,
+    selectedId: selectedDrawingId,
+    onSelectId: onSelectDrawing,
+    onToolComplete,
+    onCreateDrawing,
+    onUpdateDrawing,
+    onDeleteDrawing,
+    onRequestAnnotationEdit,
+  });
+
+  useEffect(() => {
+    onRegisterCancelDraft(cancelDraft);
+  }, [cancelDraft, onRegisterCancelDraft]);
+
+  useEffect(() => {
+    const chart = apiRef.current?.chart;
+    if (!chart) return;
+    const hideCrosshair = activeToolId === "cursor_arrow" || activeToolId === "cursor_dot";
+    chart.applyOptions({
+      crosshair: { mode: hideCrosshair ? CrosshairMode.Hidden : CrosshairMode.Normal },
+    });
+  }, [activeToolId]);
 
   useEffect(() => {
     const previous = barsRef.current;
@@ -111,7 +185,10 @@ export function PriceChart({ bars, priceIncrement, onHover }: PriceChartProps) {
     }
     api.candles.setData(bars.map(candlePoint));
     api.volume.setData(volumePoints(bars));
-    api.chart.timeScale().setVisibleLogicalRange({ from: bars.length - VISIBLE_BARS, to: bars.length + 4 });
+    api.chart.timeScale().setVisibleLogicalRange({
+      from: bars.length - VISIBLE_BARS,
+      to: bars.length + 4,
+    });
   }, [bars]);
 
   useEffect(() => {
@@ -125,5 +202,19 @@ export function PriceChart({ bars, priceIncrement, onHover }: PriceChartProps) {
     });
   }, [priceIncrement]);
 
-  return <div ref={containerRef} className="absolute inset-0" data-testid="price-chart" />;
+  const cursorClass = !isCursorTool(activeToolId)
+    ? "cursor-crosshair"
+    : activeToolId === "cursor_eraser" && hoveredId
+      ? "cursor-pointer"
+      : activeToolId === "cursor_arrow"
+        ? "cursor-default"
+        : "cursor-crosshair";
+
+  return (
+    <div
+      ref={containerRef}
+      className={`absolute inset-0 ${cursorClass}`}
+      data-testid="price-chart"
+    />
+  );
 }
