@@ -140,7 +140,8 @@ def test_domain_and_application_do_not_load_frameworks() -> None:
         "import domain, application;"
         "[importlib.import_module(m.name) for pkg in (domain, application) "
         "for m in pkgutil.walk_packages(pkg.__path__, pkg.__name__ + '.')];"
-        "bad = [m for m in ('fastapi', 'pydantic', 'pymongo', 'httpx') if m in sys.modules];"
+        "bad = [m for m in ('fastapi', 'pydantic', 'pymongo', 'httpx', 'apscheduler') "
+        "if m in sys.modules];"
         "assert not bad, bad"
     )
     result = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, env=env)

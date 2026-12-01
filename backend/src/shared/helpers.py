@@ -1,9 +1,19 @@
 """Framework-agnostic general helper functions shared across backend layers."""
 
+import logging
 from datetime import UTC, datetime
 from decimal import Decimal
 
 DEFAULT_MAX_IDENTIFIER_LEN = 64
+
+
+def configure_logging(level_name: str) -> None:
+    """Configure root logging with a standard timestamped format."""
+    level = logging.getLevelNamesMapping().get(level_name.upper(), logging.INFO)
+    logging.basicConfig(
+        level=level,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
 
 
 def strip_to_none(value: str | None) -> str | None:

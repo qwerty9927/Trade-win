@@ -1,6 +1,5 @@
 """`CandleCollector`: picks watchlist and viewed markets and syncs each one."""
 
-import asyncio
 from datetime import UTC, datetime, timedelta
 
 from application.services.candle_collector import CandleCollector
@@ -16,7 +15,6 @@ from conftest import (
 )
 from domain.entities.watchlist import NewWatchlist
 from domain.value_objects.product_id import ProductId
-from shared.errors import DatabaseError
 
 BTC = ProductId.parse("BTC-USD")
 ETH = ProductId.parse("ETH-USD")
@@ -29,7 +27,6 @@ class _Rig:
         self,
         *,
         max_products: int = 50,
-        interval_secs: float = 60.0,
         failing_products: frozenset[ProductId] = frozenset(),
     ) -> None:
         self.provider = ScriptedCandleProvider(failing_products=failing_products)
@@ -49,9 +46,8 @@ class _Rig:
             sync,
             MarketService(self.provider, ttl_secs=60.0),
             self.watchlists,
-            self.hub,
-            interval_secs=interval_secs,
             max_products=max_products,
+            viewed_products=self.hub.viewed_products,
             clock=lambda: NOW,
         )
 
@@ -112,25 +108,6 @@ async def test_unexpected_error_on_one_market_does_not_starve_the_rest() -> None
     assert set(rig.state.synced) == {ETH}
 
 
-async def test_aclose_cancels_an_in_flight_sync() -> None:
-    rig = _Rig()
-    await rig.watchlists.create(NewWatchlist(name="One", symbols=["BTC-USD"]))
-    started = asyncio.Event()
-
-    async def hang(*_args: object) -> object:
-        started.set()
-        await asyncio.Event().wait()
-        raise AssertionError("unreachable")
-
-    rig.provider.get_candles = hang  # type: ignore[method-assign,assignment]
-    rig.collector.start()
-    async with asyncio.timeout(1):
-        await started.wait()
-        await rig.collector.aclose()
-
-    assert rig.state.synced == {}
-
-
 async def test_one_failing_market_does_not_stop_the_others() -> None:
     rig = _Rig(failing_products=frozenset({BTC}))
     await rig.watchlists.create(NewWatchlist(name="Two", symbols=["BTC-USD", "ETH-USD"]))
@@ -139,30 +116,3 @@ async def test_one_failing_market_does_not_stop_the_others() -> None:
 
     assert synced == (BTC, ETH)
     assert set(rig.state.synced) == {ETH}
-
-
-async def test_background_loop_repeats_survives_errors_and_stops_cleanly() -> None:
-    rig = _Rig(interval_secs=0.01)
-    await rig.watchlists.create(NewWatchlist(name="One", symbols=["BTC-USD"]))
-    original = rig.watchlists.distinct_symbols
-    calls = 0
-
-    async def down_at_first() -> list[str]:
-        nonlocal calls
-        calls += 1
-        if calls == 1:
-            raise DatabaseError("database down")
-        return await original()
-
-    rig.watchlists.distinct_symbols = down_at_first  # type: ignore[method-assign]
-
-    rig.collector.start()
-    rig.collector.start()  # idempotent
-    async with asyncio.timeout(1):
-        while not rig.state.synced:
-            await asyncio.sleep(0.01)
-    await rig.collector.aclose()
-    await rig.collector.aclose()  # idempotent
-
-    assert calls >= 2
-    assert rig.state.synced[BTC] == NOW.replace(second=0)

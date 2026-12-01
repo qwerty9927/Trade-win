@@ -13,10 +13,13 @@ Monorepo with two apps side by side:
 # 1. MongoDB (and optionally the API) via Docker
 docker compose up -d mongo
 
-# 2. Backend → http://localhost:8000/api/v1/health
+# 2. Backend API → http://localhost:8000/api/v1/health
 cd backend && cp .env.example .env && uv sync && uv run tradewin-backend
 # or with auto-reload in dev:
 cd backend && uv run uvicorn main:app --reload --port 8000
+
+# 2b. Optional candle collector worker (set COLLECTOR_ENABLED=true in backend/.env)
+cd backend && uv run tradewin-worker
 
 # 3. Frontend → http://localhost:3000
 cd frontend && cp .env.example .env.local && npm install && npm run dev
@@ -47,7 +50,11 @@ backend/
 │   ├── test_mongo_repository.py  # MongoDB integration tests (requires MONGODB_TEST_URL)
 │   └── test_candle_store.py      # candle/collector-state MongoDB integration tests
 └── src/
-    ├── main.py                   # startup: env, logging, lifespan, Uvicorn
+    ├── main.py                   # API startup: env, logging, lifespan, Uvicorn
+    ├── background_service/       # APScheduler candle sync worker (tradewin-worker)
+    │   ├── main.py               # worker bootstrap, signal handling, lifespan
+    │   ├── scheduler.py          # AsyncIOScheduler wrapper
+    │   └── jobs/                 # SyncCandlesJob
     ├── config/settings.py        # Settings from env (validated at startup)
     ├── api/                      # HTTP layer
     │   ├── routes.py             # create_app(): routers, exception handlers, CORS

@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Trade-win API (FastAPI + MongoDB)"
 requires-python = ">=3.12"
 dependencies = [
+    "apscheduler>=3.11,<4",
     "fastapi>=0.115.0",
     "httpx>=0.28.0",
     "pydantic>=2.10.0",
@@ -23,6 +24,7 @@ dev = [
 
 [project.scripts]
 tradewin-backend = "main:run"
+tradewin-worker = "background_service.main:run"
 
 [build-system]
 requires = ["setuptools>=75.0"]
@@ -56,6 +58,7 @@ select = ["E", "F", "I", "B", "UP", "RUF"]
 known-first-party = [
     "api",
     "application",
+    "background_service",
     "config",
     "conftest",
     "domain",
@@ -76,3 +79,7 @@ plugins = ["pydantic.mypy"]
 init_forbid_extra = true
 init_typed = true
 warn_required_dynamic_aliases = true
+
+[[tool.mypy.overrides]]
+module = ["apscheduler.*"]
+ignore_missing_imports = true
