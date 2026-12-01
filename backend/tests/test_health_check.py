@@ -7,8 +7,7 @@ import pytest
 import uvicorn.importer
 
 import main as app_main
-from config.settings import Settings
-from conftest import API, build_test_app, send_request
+from conftest import API, build_test_app, make_test_settings, send_request
 
 
 class _FakeMongoClient:
@@ -102,7 +101,7 @@ async def test_lifespan_closes_mongo_even_when_coinbase_aclose_fails(
         lambda *_args, **_kwargs: _FailingCoinbaseClient(),
     )
 
-    fastapi_app = app_main.create_production_app(Settings.from_lookup(lambda _key: None))
+    fastapi_app = app_main.create_production_app(make_test_settings())
     with pytest.raises(RuntimeError, match="coinbase close failed"):
         async with app_main._app_lifespan(fastapi_app):
             pass
@@ -115,5 +114,5 @@ def test_create_production_app_does_not_mutate_root_logging(
 ) -> None:
     spy = _LoggingSpy()
     monkeypatch.setattr(logging, "basicConfig", spy)
-    app_main.create_production_app(Settings.from_lookup(lambda _key: None))
+    app_main.create_production_app(make_test_settings())
     assert spy.called is False

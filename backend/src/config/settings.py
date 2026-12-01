@@ -12,21 +12,6 @@ from shared.helpers import strip_to_none
 
 API_PREFIX = "/api/v1"
 
-DEFAULT_BIND_ADDR = "127.0.0.1:8000"
-DEFAULT_MONGODB_URL = "mongodb://localhost:27017"
-DEFAULT_DB_NAME = "tradewin"
-DEFAULT_SERVER_SELECTION_TIMEOUT_MS = "5000"
-DEFAULT_CORS_ORIGINS = '["http://localhost:3000"]'
-DEFAULT_COINBASE_REST_URL = "https://api.exchange.coinbase.com"
-DEFAULT_MARKET_DATA_TIMEOUT_MS = "10000"
-DEFAULT_MARKETS_CACHE_TTL_SECS = "3600"
-DEFAULT_COINBASE_WS_URL = "wss://ws-feed.exchange.coinbase.com"
-DEFAULT_LIVE_MAX_VIEWERS = "100"
-DEFAULT_LIVE_MAX_VIEWERS_PER_CLIENT = "10"
-DEFAULT_COLLECTOR_ENABLED = "false"
-DEFAULT_COLLECTOR_INTERVAL_SECS = "60"
-DEFAULT_COLLECTOR_MAX_PRODUCTS = "50"
-DEFAULT_COLLECTOR_LOOKBACK_DAYS = "7"
 MAX_COLLECTOR_LOOKBACK_DAYS = 365
 MIN_COLLECTOR_INTERVAL_SECS = 10
 MAX_COLLECTOR_INTERVAL_SECS = 3600
@@ -34,7 +19,6 @@ MAX_COLLECTOR_PRODUCTS = 200
 _TRUE_FLAGS = frozenset({"1", "true", "yes", "on"})
 _FALSE_FLAGS = frozenset({"0", "false", "no", "off"})
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
-DEFAULT_LOG_LEVEL = "INFO"
 MAX_PORT = 65_535
 MS_PER_SECOND = 1000.0
 
@@ -44,22 +28,22 @@ class Settings(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    bind_addr: str = DEFAULT_BIND_ADDR
-    mongodb_url: str = DEFAULT_MONGODB_URL
-    mongodb_db_name: str = DEFAULT_DB_NAME
-    mongodb_server_selection_timeout_ms: int = int(DEFAULT_SERVER_SELECTION_TIMEOUT_MS)
+    bind_addr: str
+    mongodb_url: str
+    mongodb_db_name: str
+    mongodb_server_selection_timeout_ms: int
     cors_origins: list[str]
-    coinbase_rest_url: str = DEFAULT_COINBASE_REST_URL
-    market_data_timeout_ms: int = int(DEFAULT_MARKET_DATA_TIMEOUT_MS)
-    markets_cache_ttl_secs: int = int(DEFAULT_MARKETS_CACHE_TTL_SECS)
-    coinbase_ws_url: str = DEFAULT_COINBASE_WS_URL
-    live_max_viewers: int = int(DEFAULT_LIVE_MAX_VIEWERS)
-    live_max_viewers_per_client: int = int(DEFAULT_LIVE_MAX_VIEWERS_PER_CLIENT)
-    collector_enabled: bool = False
-    collector_interval_secs: int = int(DEFAULT_COLLECTOR_INTERVAL_SECS)
-    collector_max_products: int = int(DEFAULT_COLLECTOR_MAX_PRODUCTS)
-    collector_lookback_days: int = int(DEFAULT_COLLECTOR_LOOKBACK_DAYS)
-    log_level: str = DEFAULT_LOG_LEVEL
+    coinbase_rest_url: str
+    market_data_timeout_ms: int
+    markets_cache_ttl_secs: int
+    coinbase_ws_url: str
+    live_max_viewers: int
+    live_max_viewers_per_client: int
+    collector_enabled: bool
+    collector_interval_secs: int
+    collector_max_products: int
+    collector_lookback_days: int
+    log_level: str
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -69,64 +53,60 @@ class Settings(BaseModel):
     @classmethod
     def from_lookup(cls, lookup: Callable[[str], str | None]) -> "Settings":
         """Build settings from a key lookup callable so tests need not mutate `os.environ`."""
-        bind_addr = _get_value(lookup, "BIND_ADDR", DEFAULT_BIND_ADDR)
+        bind_addr = _require_value(lookup, "BIND_ADDR")
         _parse_bind_addr(bind_addr)
 
         timeout_ms = _parse_positive_int(
-            _get_value(
-                lookup,
-                "MONGODB_SERVER_SELECTION_TIMEOUT_MS",
-                DEFAULT_SERVER_SELECTION_TIMEOUT_MS,
-            ),
+            _require_value(lookup, "MONGODB_SERVER_SELECTION_TIMEOUT_MS"),
             "MONGODB_SERVER_SELECTION_TIMEOUT_MS",
         )
-        cors_origins = _parse_cors_origins(_get_value(lookup, "CORS_ORIGINS", DEFAULT_CORS_ORIGINS))
-        coinbase_rest_url = _get_value(lookup, "COINBASE_REST_URL", DEFAULT_COINBASE_REST_URL)
+        cors_origins = _parse_cors_origins(_require_value(lookup, "CORS_ORIGINS"))
+        coinbase_rest_url = _require_value(lookup, "COINBASE_REST_URL")
         market_timeout_ms = _parse_positive_int(
-            _get_value(lookup, "MARKET_DATA_TIMEOUT_MS", DEFAULT_MARKET_DATA_TIMEOUT_MS),
+            _require_value(lookup, "MARKET_DATA_TIMEOUT_MS"),
             "MARKET_DATA_TIMEOUT_MS",
         )
         cache_ttl_secs = _parse_positive_int(
-            _get_value(lookup, "MARKETS_CACHE_TTL_SECS", DEFAULT_MARKETS_CACHE_TTL_SECS),
+            _require_value(lookup, "MARKETS_CACHE_TTL_SECS"),
             "MARKETS_CACHE_TTL_SECS",
         )
         live_max_viewers = _parse_positive_int(
-            _get_value(lookup, "LIVE_MAX_VIEWERS", DEFAULT_LIVE_MAX_VIEWERS),
+            _require_value(lookup, "LIVE_MAX_VIEWERS"),
             "LIVE_MAX_VIEWERS",
         )
         per_client = _parse_positive_int(
-            _get_value(lookup, "LIVE_MAX_VIEWERS_PER_CLIENT", DEFAULT_LIVE_MAX_VIEWERS_PER_CLIENT),
+            _require_value(lookup, "LIVE_MAX_VIEWERS_PER_CLIENT"),
             "LIVE_MAX_VIEWERS_PER_CLIENT",
         )
         return cls(
             bind_addr=bind_addr,
             collector_enabled=_parse_flag(
-                _get_value(lookup, "COLLECTOR_ENABLED", DEFAULT_COLLECTOR_ENABLED),
+                _require_value(lookup, "COLLECTOR_ENABLED"),
                 "COLLECTOR_ENABLED",
             ),
             collector_interval_secs=_parse_positive_int(
-                _get_value(lookup, "COLLECTOR_INTERVAL_SECS", DEFAULT_COLLECTOR_INTERVAL_SECS),
+                _require_value(lookup, "COLLECTOR_INTERVAL_SECS"),
                 "COLLECTOR_INTERVAL_SECS",
             ),
             collector_max_products=_parse_positive_int(
-                _get_value(lookup, "COLLECTOR_MAX_PRODUCTS", DEFAULT_COLLECTOR_MAX_PRODUCTS),
+                _require_value(lookup, "COLLECTOR_MAX_PRODUCTS"),
                 "COLLECTOR_MAX_PRODUCTS",
             ),
             collector_lookback_days=_parse_positive_int(
-                _get_value(lookup, "COLLECTOR_LOOKBACK_DAYS", DEFAULT_COLLECTOR_LOOKBACK_DAYS),
+                _require_value(lookup, "COLLECTOR_LOOKBACK_DAYS"),
                 "COLLECTOR_LOOKBACK_DAYS",
             ),
-            coinbase_ws_url=_get_value(lookup, "COINBASE_WS_URL", DEFAULT_COINBASE_WS_URL),
+            coinbase_ws_url=_require_value(lookup, "COINBASE_WS_URL"),
             live_max_viewers=live_max_viewers,
             live_max_viewers_per_client=per_client,
-            mongodb_url=_get_value(lookup, "MONGODB_URL", DEFAULT_MONGODB_URL),
-            mongodb_db_name=_get_value(lookup, "MONGODB_DB_NAME", DEFAULT_DB_NAME),
+            mongodb_url=_require_value(lookup, "MONGODB_URL"),
+            mongodb_db_name=_require_value(lookup, "MONGODB_DB_NAME"),
             mongodb_server_selection_timeout_ms=timeout_ms,
             cors_origins=cors_origins,
             coinbase_rest_url=coinbase_rest_url,
             market_data_timeout_ms=market_timeout_ms,
             markets_cache_ttl_secs=cache_ttl_secs,
-            log_level=_get_value(lookup, "LOG_LEVEL", DEFAULT_LOG_LEVEL),
+            log_level=_require_value(lookup, "LOG_LEVEL"),
         )
 
     @property
@@ -253,9 +233,11 @@ def validate_cors_origins(origins: Sequence[str]) -> list[str]:
     return origin_list
 
 
-def _get_value(lookup: Callable[[str], str | None], key: str, default: str) -> str:
+def _require_value(lookup: Callable[[str], str | None], key: str) -> str:
     cleaned = strip_to_none(lookup(key))
-    return cleaned if cleaned is not None else default
+    if cleaned is None:
+        raise ValueError(f"{key} environment variable is required")
+    return cleaned
 
 
 def _parse_positive_int(raw: str, key: str) -> int:

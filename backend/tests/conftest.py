@@ -42,6 +42,30 @@ from shared.errors import DatabaseError, UpstreamError
 
 API = "/api/v1"
 FIXTURES_DIR = Path(__file__).parent / "fixtures" / "coinbase"
+TEST_ENV: dict[str, str] = {
+    "BIND_ADDR": "127.0.0.1:8000",
+    "MONGODB_URL": "mongodb://localhost:27017",
+    "MONGODB_DB_NAME": "tradewin",
+    "MONGODB_SERVER_SELECTION_TIMEOUT_MS": "5000",
+    "CORS_ORIGINS": '["http://localhost:3000"]',
+    "LOG_LEVEL": "INFO",
+    "COINBASE_REST_URL": "https://api.exchange.coinbase.com",
+    "MARKET_DATA_TIMEOUT_MS": "10000",
+    "MARKETS_CACHE_TTL_SECS": "3600",
+    "COINBASE_WS_URL": "wss://ws-feed.exchange.coinbase.com",
+    "LIVE_MAX_VIEWERS": "100",
+    "LIVE_MAX_VIEWERS_PER_CLIENT": "10",
+    "COLLECTOR_ENABLED": "false",
+    "COLLECTOR_INTERVAL_SECS": "60",
+    "COLLECTOR_MAX_PRODUCTS": "50",
+    "COLLECTOR_LOOKBACK_DAYS": "7",
+}
+
+
+def make_test_settings(**overrides: str) -> Settings:
+    """Build `Settings` from `TEST_ENV` with per-test string overrides."""
+    env = {**TEST_ENV, **overrides}
+    return Settings.from_lookup(env.get)
 
 
 class InMemoryWatchlistRepository:
@@ -320,13 +344,10 @@ async def mongo_test_database() -> AsyncIterator[AsyncDatabase[dict[str, object]
         pytest.skip("needs MongoDB; set MONGODB_TEST_URL to run integration tests")
 
     db_name = f"test_{ObjectId()}"
-    defaults = Settings.from_lookup(lambda _key: None)
-    settings = defaults.model_copy(
-        update={
-            "mongodb_url": url,
-            "mongodb_db_name": db_name,
-            "mongodb_server_selection_timeout_ms": 3000,
-        }
+    settings = make_test_settings(
+        MONGODB_URL=url,
+        MONGODB_DB_NAME=db_name,
+        MONGODB_SERVER_SELECTION_TIMEOUT_MS="3000",
     )
     client = create_client(settings)
     db = get_database(client, settings)

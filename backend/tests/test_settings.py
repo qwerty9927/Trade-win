@@ -2,28 +2,41 @@
 
 import pytest
 
-from config.settings import (
-    DEFAULT_BIND_ADDR,
-    DEFAULT_COINBASE_REST_URL,
-    DEFAULT_COINBASE_WS_URL,
-    DEFAULT_DB_NAME,
-    Settings,
-)
+from config.settings import Settings
+from conftest import TEST_ENV
 
 
-def test_uses_defaults_when_env_is_empty() -> None:
+def test_requires_all_environment_variables() -> None:
+    with pytest.raises(ValueError, match="BIND_ADDR"):
+        Settings.from_lookup(lambda _key: None)
+
+    for key in TEST_ENV:
+        missing = {k: v for k, v in TEST_ENV.items() if k != key}
+        with pytest.raises(ValueError, match=key):
+            Settings.from_lookup(missing.get)
+
+        blank = {**TEST_ENV, key: "   "}
+        with pytest.raises(ValueError, match=key):
+            Settings.from_lookup(blank.get)
+
+
+def test_loads_complete_environment() -> None:
     settings = _settings_from({})
 
-    assert settings.bind_addr == DEFAULT_BIND_ADDR
+    assert settings.bind_addr == TEST_ENV["BIND_ADDR"]
     assert settings.host == "127.0.0.1"
     assert settings.port == 8000
-    assert settings.mongodb_db_name == DEFAULT_DB_NAME
+    assert settings.mongodb_db_name == TEST_ENV["MONGODB_DB_NAME"]
     assert settings.cors_origins == ["http://localhost:3000"]
-    assert settings.coinbase_rest_url == DEFAULT_COINBASE_REST_URL
+    assert settings.coinbase_rest_url == TEST_ENV["COINBASE_REST_URL"]
     assert settings.market_data_timeout_secs == 10.0
     assert settings.markets_cache_ttl == 3600.0
-    assert settings.coinbase_ws_url == DEFAULT_COINBASE_WS_URL
+    assert settings.coinbase_ws_url == TEST_ENV["COINBASE_WS_URL"]
     assert settings.live_max_viewers == 100
+    assert settings.collector_enabled is False
+    assert settings.collector_interval_secs == 60
+    assert settings.collector_max_products == 50
+    assert settings.collector_lookback_days == 7
 
 
 def test_reads_and_validates_live_feed_settings() -> None:
@@ -41,13 +54,7 @@ def test_reads_and_validates_live_feed_settings() -> None:
             _settings_from(bad)
 
 
-def test_collector_is_off_by_default_and_reads_overrides() -> None:
-    defaults = _settings_from({})
-    assert defaults.collector_enabled is False
-    assert defaults.collector_interval_secs == 60
-    assert defaults.collector_max_products == 50
-    assert defaults.collector_lookback_days == 7
-
+def test_reads_collector_overrides_and_flags() -> None:
     settings = _settings_from(
         {
             "COLLECTOR_ENABLED": "TRUE",
@@ -121,5 +128,6 @@ def test_rejects_invalid_values() -> None:
         _settings_from({"CORS_ORIGINS": '["https://app.example.com/path"]'})
 
 
-def _settings_from(pairs: dict[str, str]) -> Settings:
+def _settings_from(overrides: dict[str, str]) -> Settings:
+    pairs = {**TEST_ENV, **overrides}
     return Settings.from_lookup(pairs.get)
