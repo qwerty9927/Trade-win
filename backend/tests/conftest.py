@@ -21,11 +21,14 @@ from api.routes import create_app
 from api.state import AppState
 from application.ports.market_data_provider import MarketDataProvider
 from application.ports.market_feed import FeedEvent, MarketFeed
+from application.services.drawing_service import DrawingService
 from application.services.live_market_hub import LiveMarketHub
 from application.services.market_service import MarketService
 from application.services.watchlist_service import WatchlistService
+from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
 from config.settings import Settings
+from domain.entities.drawing import Drawing, DrawingChanges, NewDrawing
 from domain.entities.market import Candle, Market, MarketStats
 from domain.entities.watchlist import NewWatchlist, Watchlist, WatchlistChanges
 from domain.errors import ConflictError
@@ -37,6 +40,7 @@ from infrastructure.database.mongo import (
     get_database,
 )
 from infrastructure.repositories.candle_repository_impl import CANDLE_COLLECTION
+from infrastructure.repositories.drawing_repository_impl import DRAWING_COLLECTION
 from infrastructure.repositories.watchlist_repository_impl import WATCHLIST_COLLECTION
 from shared.errors import DatabaseError, UpstreamError
 
@@ -125,6 +129,89 @@ class InMemoryWatchlistRepository:
 
     async def distinct_symbols(self) -> list[str]:
         return sorted({symbol for item in self._items for symbol in item.symbols})
+
+
+class InMemoryDrawingRepository:
+    """In-memory `DrawingRepository` fake for HTTP API tests."""
+
+    def __init__(self) -> None:
+        self._items: list[Drawing] = []
+        self._next_id = 0
+
+    async def list_for_product(
+        self,
+        product_id: ProductId,
+        interval: Interval | None,
+        skip: int,
+        limit: int,
+    ) -> tuple[list[Drawing], int]:
+        matching = [
+            item
+            for item in reversed(self._items)
+            if item.product_id == product_id
+            and (interval is None or item.interval is None or item.interval == interval)
+        ]
+        return (matching[skip : skip + limit], len(matching))
+
+    async def get(self, drawing_id: str) -> Drawing | None:
+        for item in self._items:
+            if item.id == drawing_id:
+                return item
+        return None
+
+    async def create(self, new: NewDrawing) -> Drawing:
+        self._next_id += 1
+        now = datetime.now(UTC)
+        created = Drawing(
+            id=f"{self._next_id:024x}",
+            product_id=new.product_id,
+            interval=new.interval,
+            tool=new.tool,
+            anchors=list(new.anchors),
+            style=new.style,
+            label=new.label,
+            locked=new.locked,
+            visible=new.visible,
+            created_at=now,
+            updated_at=now,
+        )
+        self._items.append(created)
+        return created
+
+    async def update(self, drawing_id: str, changes: DrawingChanges) -> Drawing | None:
+        current = await self.get(drawing_id)
+        if current is None:
+            return None
+        next_label = (
+            None
+            if changes.clear_label
+            else (current.label if changes.label is None else changes.label)
+        )
+        updated = Drawing(
+            id=current.id,
+            product_id=current.product_id,
+            interval=current.interval,
+            tool=current.tool,
+            anchors=list(current.anchors) if changes.anchors is None else list(changes.anchors),
+            style=current.style if changes.style is None else changes.style,
+            label=next_label,
+            locked=current.locked if changes.locked is None else changes.locked,
+            visible=current.visible if changes.visible is None else changes.visible,
+            created_at=current.created_at,
+            updated_at=datetime.now(UTC),
+        )
+        self._items = [updated if item.id == drawing_id else item for item in self._items]
+        return updated
+
+    async def delete(self, drawing_id: str) -> bool:
+        before = len(self._items)
+        self._items = [item for item in self._items if item.id != drawing_id]
+        return len(self._items) != before
+
+    async def delete_for_product(self, product_id: ProductId) -> int:
+        before = len(self._items)
+        self._items = [item for item in self._items if item.product_id != product_id]
+        return before - len(self._items)
 
 
 class FakeHealth:
@@ -279,6 +366,7 @@ def build_test_app(
 ) -> FastAPI:
     """Construct the FastAPI app backed by in-memory test fakes."""
     repository = InMemoryWatchlistRepository()
+    drawing_repository = InMemoryDrawingRepository()
     resolved_provider = FakeMarketDataProvider() if provider is None else provider
     resolved_feed = FakeFeed() if feed is None else feed
     state = AppState(
@@ -288,6 +376,8 @@ def build_test_app(
         markets=MarketService(resolved_provider, ttl_secs=ttl_secs),
         watchlists=WatchlistService(repository),
         create_watchlist=CreateWatchlist(repository),
+        drawings=DrawingService(drawing_repository),
+        create_drawing=CreateDrawing(drawing_repository),
         database_health=FakeHealth(up=database_up),
     )
     return create_app(state, ["http://localhost:3000"])
@@ -372,6 +462,10 @@ async def _create_test_indexes(db: AsyncDatabase[dict[str, object]]) -> None:
     await candles.create_index(
         [("product_id", ASCENDING), ("interval", ASCENDING), ("time", ASCENDING)],
         unique=True,
+    )
+    drawings = db.get_collection(DRAWING_COLLECTION)
+    await drawings.create_index(
+        [("product_id", ASCENDING), ("created_at", DESCENDING), ("_id", DESCENDING)]
     )
 
 

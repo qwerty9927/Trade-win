@@ -7,9 +7,11 @@ from fastapi import Depends
 from starlette.requests import HTTPConnection
 
 from application.ports.database_health import DatabaseHealth
+from application.services.drawing_service import DrawingService
 from application.services.live_market_hub import LiveMarketHub
 from application.services.market_service import MarketService
 from application.services.watchlist_service import WatchlistService
+from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
 
 
@@ -21,6 +23,8 @@ class AppState:
     markets: MarketService
     watchlists: WatchlistService
     create_watchlist: CreateWatchlist
+    drawings: DrawingService
+    create_drawing: CreateDrawing
     database_health: DatabaseHealth
 
 
@@ -47,6 +51,16 @@ def get_watchlist_service(state: Annotated[AppState, Depends(get_state)]) -> Wat
 def get_create_watchlist(state: Annotated[AppState, Depends(get_state)]) -> CreateWatchlist:
     """Provide `CreateWatchlist` use case for POST `/watchlists`."""
     return state.create_watchlist
+
+
+def get_drawing_service(state: Annotated[AppState, Depends(get_state)]) -> DrawingService:
+    """Provide `DrawingService` for drawing endpoints."""
+    return state.drawings
+
+
+def get_create_drawing(state: Annotated[AppState, Depends(get_state)]) -> CreateDrawing:
+    """Provide `CreateDrawing` use case for POST `/drawings`."""
+    return state.create_drawing
 
 
 def get_database_health(state: Annotated[AppState, Depends(get_state)]) -> DatabaseHealth:
