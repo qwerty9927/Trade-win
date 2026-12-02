@@ -73,7 +73,7 @@ class MongoDrawingRepository:
             return None
 
         try:
-            doc = await self._collection.find_one({"_id": oid})
+            doc = await self._collection.find_one(_by_id(oid))
         except PyMongoError as exc:
             raise DatabaseError(f"database error: {exc}") from exc
         return _to_drawing(doc) if doc is not None else None
@@ -126,7 +126,7 @@ class MongoDrawingRepository:
 
         try:
             doc = await self._collection.find_one_and_update(
-                {"_id": oid},
+                _by_id(oid),
                 {"$set": fields},
                 return_document=ReturnDocument.AFTER,
             )
@@ -158,12 +158,20 @@ class MongoDrawingRepository:
 
 
 def _build_list_query(product_id: ProductId, interval: Interval | None) -> dict[str, object]:
+    query: dict[str, object] = {"product_id": product_id.value, "tool": _supported_tools()}
+
     if interval is None:
-        return {"product_id": product_id.value}
-    return {
-        "product_id": product_id.value,
-        "$or": [{"interval": None}, {"interval": interval.value}],
-    }
+        return query
+    return {**query, "$or": [{"interval": None}, {"interval": interval.value}]}
+
+
+def _by_id(oid: ObjectId) -> dict[str, object]:
+    return {"_id": oid, "tool": _supported_tools()}
+
+
+def _supported_tools() -> dict[str, object]:
+    """Match only tools the app still supports, so drawings of removed tools are skipped."""
+    return {"$in": [tool.value for tool in DrawingTool]}
 
 
 def _parse_object_id(raw_id: str) -> ObjectId | None:
