@@ -1,0 +1,32 @@
+[
+ {
+  "id": "BTC",
+  "name": "Bitcoin",
+  "status": "online",
+  "max_precision": "0.00000001"
+ },
+ {
+  "id": "ETH",
+  "name": "Ether",
+  "status": "online",
+  "max_precision": "0.00000001"
+ },
+ {
+  "id": "EUR",
+  "name": "Euro",
+  "status": "online",
+  "max_precision": "0.01"
+ },
+ {
+  "id": "USD",
+  "name": "United States Dollar",
+  "status": "online",
+  "max_precision": "0.01"
+ },
+ {
+  "id": "USDC",
+  "name": "USDC",
+  "status": "online",
+  "max_precision": "0.000001"
+ }
+]

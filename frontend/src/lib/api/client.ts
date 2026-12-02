@@ -11,7 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-function isApiResponse(value: unknown): value is ApiResponse<unknown> {
+export function isApiResponse(value: unknown): value is ApiResponse<unknown> {
   return typeof value === "object" && value !== null && "success" in value;
 }
 

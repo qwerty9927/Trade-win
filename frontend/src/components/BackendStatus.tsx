@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+
 import { ApiError, getHealth } from "@/lib/api/client";
 
 type Tone = "ok" | "warn" | "error";
@@ -20,6 +22,8 @@ async function loadStatus(): Promise<{ tone: Tone; label: string }> {
 }
 
 export async function BackendStatus() {
+  // Backend health is live data: stop prerendering here and check per request.
+  await connection();
   const { tone, label } = await loadStatus();
   return (
     <p className="flex items-center gap-2 text-sm" role="status">
