@@ -8,6 +8,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/tests/**/*.test.ts"],
+    // Config has no defaults; tests pin the backend URL instead of reading a local .env.
+    env: { API_URL: "http://localhost:8000/api/v1" },
     coverage: {
       provider: "v8",
       include: [
