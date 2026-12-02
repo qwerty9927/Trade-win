@@ -12,106 +12,43 @@ from domain.errors import ValidationError
 
 
 class DrawingTool(StrEnum):
-    """Supported drawable tool identifiers across Group 1 Slots 2 through 7."""
+    """Supported basic-trading drawable tool identifiers across Group 1."""
 
-    # Slot 2 — Trend tools
+    # Trend tools
     TRENDLINE = "trendline"
     RAY = "ray"
-    INFO_LINE = "info_line"
     EXTENDED_LINE = "extended_line"
-    TREND_ANGLE = "trend_angle"
     HORIZONTAL_LINE = "horizontal_line"
     HORIZONTAL_RAY = "horizontal_ray"
     VERTICAL_LINE = "vertical_line"
-    CROSSLINE = "crossline"
     PARALLEL_CHANNEL = "parallel_channel"
-    REGRESSION_TREND = "regression_trend"
-    FLAT_TOP_BOTTOM = "flat_top_bottom"
-    DISJOINT_CHANNEL = "disjoint_channel"
-    PITCHFORK = "pitchfork"
-    SCHIFF_PITCHFORK = "schiff_pitchfork"
-    MODIFIED_SCHIFF_PITCHFORK = "modified_schiff_pitchfork"
-    INSIDE_PITCHFORK = "inside_pitchfork"
 
-    # Slot 3 — Gann and Fibonacci tools
+    # Fibonacci tools
     FIB_RETRACEMENT = "fib_retracement"
     TREND_BASED_FIB_EXTENSION = "trend_based_fib_extension"
-    FIB_CHANNEL = "fib_channel"
-    FIB_TIME_ZONE = "fib_time_zone"
-    FIB_SPEED_RESISTANCE_FAN = "fib_speed_resistance_fan"
-    TREND_BASED_FIB_TIME = "trend_based_fib_time"
-    FIB_CIRCLES = "fib_circles"
-    FIB_SPIRAL = "fib_spiral"
-    FIB_SPEED_RESISTANCE_ARCS = "fib_speed_resistance_arcs"
-    FIB_WEDGE = "fib_wedge"
-    PITCHFAN = "pitchfan"
-    GANN_BOX = "gann_box"
-    GANN_SQUARE_FIXED = "gann_square_fixed"
-    GANN_SQUARE = "gann_square"
-    GANN_FAN = "gann_fan"
 
-    # Slot 4 — Patterns
-    XABCD_PATTERN = "xabcd_pattern"
-    CYPHER_PATTERN = "cypher_pattern"
-    HEAD_AND_SHOULDERS = "head_and_shoulders"
-    ABCD_PATTERN = "abcd_pattern"
-    TRIANGLE_PATTERN = "triangle_pattern"
-    THREE_DRIVES_PATTERN = "three_drives_pattern"
-    ELLIOTT_IMPULSE_WAVE = "elliott_impulse_wave"
-    ELLIOTT_CORRECTION_WAVE = "elliott_correction_wave"
-    ELLIOTT_TRIANGLE_WAVE = "elliott_triangle_wave"
-    ELLIOTT_DOUBLE_COMBO_WAVE = "elliott_double_combo_wave"
-    ELLIOTT_TRIPLE_COMBO_WAVE = "elliott_triple_combo_wave"
-    CYCLIC_LINES = "cyclic_lines"
-    TIME_CYCLES = "time_cycles"
-    SINE_LINE = "sine_line"
-
-    # Slot 5 — Forecasting and measurement tools
+    # Forecasting and measurement tools
     LONG_POSITION = "long_position"
     SHORT_POSITION = "short_position"
-    POSITION_FORECAST = "position_forecast"
-    BARS_PATTERN = "bars_pattern"
-    GHOST_FEED = "ghost_feed"
-    SECTOR = "sector"
     ANCHORED_VWAP = "anchored_vwap"
-    FIXED_RANGE_VOLUME_PROFILE = "fixed_range_volume_profile"
-    ANCHORED_VOLUME_PROFILE = "anchored_volume_profile"
     PRICE_RANGE = "price_range"
     DATE_RANGE = "date_range"
     DATE_AND_PRICE_RANGE = "date_and_price_range"
 
-    # Slot 6 — Geometric shapes
+    # Geometric shapes
     BRUSH = "brush"
     HIGHLIGHTER = "highlighter"
-    ARROW_MARKER = "arrow_marker"
     ARROW = "arrow"
     ARROW_MARK_UP = "arrow_mark_up"
     ARROW_MARK_DOWN = "arrow_mark_down"
     RECTANGLE = "rectangle"
-    ROTATED_RECTANGLE = "rotated_rectangle"
-    PATH = "path"
     CIRCLE = "circle"
-    ELLIPSE = "ellipse"
-    POLYLINE = "polyline"
     TRIANGLE = "triangle"
-    ARC = "arc"
-    CURVE = "curve"
-    DOUBLE_CURVE = "double_curve"
 
-    # Slot 7 — Annotation tools
+    # Annotation tools
     TEXT = "text"
-    NOTE = "note"
-    PRICE_NOTE = "price_note"
-    PIN = "pin"
-    TABLE = "table"
     CALLOUT = "callout"
-    COMMENT = "comment"
     PRICE_LABEL = "price_label"
-    SIGNPOST = "signpost"
-    FLAG_MARK = "flag_mark"
-    IMAGE = "image"
-    POST = "post"
-    IDEA = "idea"
 
     @classmethod
     def parse(cls, raw: str) -> "DrawingTool":
