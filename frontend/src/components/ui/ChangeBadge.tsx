@@ -1,4 +1,4 @@
-import { formatPercent, trendOf } from "@/lib/market/format";
+import { formatPercent, trendOf } from "@/lib/utils/format";
 
 const TONE = {
   up: "bg-up-soft text-up-text",

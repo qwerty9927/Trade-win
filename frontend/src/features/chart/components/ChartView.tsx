@@ -1,0 +1,280 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { ChartHeader } from "@/features/chart/components/header/ChartHeader";
+import { ChartError, ChartSkeleton } from "@/features/chart/components/overlays/ChartStates";
+import { Legend } from "@/features/chart/components/overlays/Legend";
+import { ReconnectBanner } from "@/features/chart/components/overlays/ReconnectBanner";
+import { PriceChart } from "@/features/chart/components/price-chart/PriceChart";
+import { useLiveBars } from "@/features/chart/hooks/useLiveBars";
+import { useLiveFeed } from "@/features/chart/hooks/useLiveFeed";
+import { useMarketData } from "@/features/chart/hooks/useMarketData";
+import { tickerToStats } from "@/features/chart/utils/liveFeed";
+import {
+  type AnyRailToolId,
+  DrawingInspectorBar,
+  DrawingRail,
+  FavoritesFloatingBar,
+  useDrawingFavorites,
+  useDrawingsStore,
+  writeFavorites,
+} from "@/features/drawings";
+import { QuoteCard, SymbolPicker, WatchlistPanel } from "@/features/markets";
+import { useNow } from "@/hooks/useNow";
+import { type ChartBar, lastBar } from "@/lib/market/candles";
+import { chartHref } from "@/lib/market/chartParams";
+import type { Interval } from "@/lib/market/intervals";
+import { formatPrice, formatUtcClock } from "@/lib/utils/format";
+import type { Market } from "@/types/market";
+
+type Props = {
+  readonly markets: readonly Market[];
+  readonly marketsError: string | null;
+  readonly initialSymbol: string;
+  readonly initialInterval: Interval;
+};
+
+/** The /chart workspace: toolbar, Group 1 drawing rail, live chart with legend, status bar and right-hand sidebar. */
+export function ChartView({ markets, marketsError, initialSymbol, initialInterval }: Props) {
+  const [symbol, setSymbol] = useState(initialSymbol);
+  const [interval, setChartInterval] = useState(initialInterval);
+  const [isPickerOpen, setPickerOpen] = useState(false);
+  const [hovered, setHovered] = useState<ChartBar | null>(null);
+
+  const [activeToolId, setActiveToolId] = useState<AnyRailToolId>("cursor_cross");
+  const [lastCursorToolId, setLastCursorToolId] = useState<AnyRailToolId>("cursor_cross");
+  const [showFavoritesBar, setShowFavoritesBar] = useState(true);
+  const [valuesTooltipOnLongPress, setValuesTooltipOnLongPress] = useState(true);
+  const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
+  const [isEditingLabel, setIsEditingLabel] = useState(false);
+  const cancelDraftRef = useRef<() => void>(() => {});
+
+  const favorites = useDrawingFavorites();
+
+  const { data, retry } = useMarketData(symbol, interval);
+  const { bars, onTrade } = useLiveBars(data.status === "ready" ? data.bars : null, interval);
+  const handlers = useMemo(() => ({ onTrade, onResync: retry }), [onTrade, retry]);
+  const feed = useLiveFeed(symbol, handlers);
+  const drawingsStore = useDrawingsStore(symbol);
+  const now = useNow();
+
+  const market = markets.find((m) => m.id === symbol);
+  const increment = market?.price_increment ?? "0.01";
+  const latest = bars ? lastBar(bars) : null;
+  const restStats = data.status === "ready" ? data.stats : null;
+  const stats = feed.ticker ? tickerToStats(feed.ticker) : restStats;
+  const retryIn =
+    feed.retryAt !== null && now
+      ? Math.max(0, Math.ceil((feed.retryAt - now.getTime()) / 1000))
+      : null;
+  const lastCandleAt = latest
+    ? `${formatUtcClock(new Date(latest.time * 1000)).slice(0, 5)} UTC`
+    : null;
+
+  const selectedDrawing =
+    drawingsStore.drawings.find((d) => d.id === selectedDrawingId) ?? null;
+
+  useEffect(() => {
+    window.history.replaceState(null, "", chartHref({ symbol, interval }));
+  }, [symbol, interval]);
+
+  useEffect(() => {
+    const price = latest ? ` ${formatPrice(latest.close, increment)}` : "";
+    document.title = `${symbol}${price} · Trade-win`;
+  }, [symbol, latest, increment]);
+
+  const selectSymbol = useCallback((next: string) => {
+    setSymbol(next);
+    setHovered(null);
+    setSelectedDrawingId(null);
+    setIsEditingLabel(false);
+    setPickerOpen(false);
+  }, []);
+
+  const selectInterval = useCallback((next: Interval) => {
+    setChartInterval(next);
+    setHovered(null);
+  }, []);
+
+  const handleSelectTool = useCallback((toolId: AnyRailToolId) => {
+    setActiveToolId(toolId);
+    if (toolId.startsWith("cursor_") && toolId !== "cursor_eraser") {
+      setLastCursorToolId(toolId);
+    }
+  }, []);
+
+  const handleToolComplete = useCallback(() => {
+    setActiveToolId(lastCursorToolId);
+  }, [lastCursorToolId]);
+
+  const handleToggleFavorite = useCallback(
+    (toolId: AnyRailToolId) => {
+      const exists = favorites.includes(toolId);
+      const next = exists ? favorites.filter((id) => id !== toolId) : [...favorites, toolId];
+      writeFavorites(next);
+      if (!exists) setShowFavoritesBar(true);
+    },
+    [favorites],
+  );
+
+  const handleRegisterCancelDraft = useCallback((fn: () => void) => {
+    cancelDraftRef.current = fn;
+  }, []);
+
+  const handleRequestAnnotationEdit = useCallback((drawingId: string) => {
+    setSelectedDrawingId(drawingId);
+    setIsEditingLabel(true);
+  }, []);
+
+  return (
+    <div className="flex h-dvh flex-col bg-background text-foreground">
+      <ChartHeader
+        symbol={symbol}
+        interval={interval}
+        feedStatus={feed.status}
+        retryIn={retryIn}
+        onOpenPicker={() => setPickerOpen(true)}
+        onSelectInterval={selectInterval}
+        onReload={retry}
+      />
+
+      <div className="flex min-h-0 flex-1">
+        <DrawingRail
+          activeToolId={activeToolId}
+          favorites={favorites}
+          showFavoritesBar={showFavoritesBar}
+          valuesTooltipOnLongPress={valuesTooltipOnLongPress}
+          onSelectTool={handleSelectTool}
+          onToggleFavorite={handleToggleFavorite}
+          onToggleShowFavoritesBar={() => setShowFavoritesBar((v) => !v)}
+          onToggleLongPressTooltip={() => setValuesTooltipOnLongPress((v) => !v)}
+          onCancelActiveDraft={() => {
+            cancelDraftRef.current();
+            setActiveToolId(lastCursorToolId);
+          }}
+        />
+
+        <main className="flex min-w-0 flex-1 flex-col">
+          <div className="relative min-h-0 flex-1 bg-background">
+            {data.status === "loading" && <ChartSkeleton />}
+            {bars !== null && bars.length === 0 && (
+              <p className="absolute inset-0 flex items-center justify-center text-xs text-muted">
+                No trades for {symbol} in this period.
+              </p>
+            )}
+            {data.status === "error" && (
+              <ChartError
+                symbol={symbol}
+                message={data.message}
+                httpStatus={data.httpStatus}
+                onRetry={retry}
+                onChoosePair={() => setPickerOpen(true)}
+              />
+            )}
+            {bars !== null && bars.length > 0 && (
+              <>
+                <Legend
+                  title={market?.description ?? symbol}
+                  interval={interval}
+                  bar={hovered ?? latest}
+                  priceIncrement={increment}
+                />
+                <PriceChart
+                  symbol={symbol}
+                  bars={bars}
+                  priceIncrement={increment}
+                  onHover={setHovered}
+                  activeToolId={activeToolId}
+                  drawings={drawingsStore.drawings}
+                  selectedDrawingId={selectedDrawingId}
+                  onSelectDrawing={(id) => {
+                    setSelectedDrawingId(id);
+                    if (!id) setIsEditingLabel(false);
+                  }}
+                  onToolComplete={handleToolComplete}
+                  onCreateDrawing={drawingsStore.create}
+                  onUpdateDrawing={drawingsStore.update}
+                  onDeleteDrawing={drawingsStore.remove}
+                  onRequestAnnotationEdit={handleRequestAnnotationEdit}
+                  onRegisterCancelDraft={handleRegisterCancelDraft}
+                />
+                {showFavoritesBar && favorites.length > 0 && (
+                  <FavoritesFloatingBar
+                    favorites={favorites}
+                    activeToolId={activeToolId}
+                    onSelectTool={handleSelectTool}
+                  />
+                )}
+                {selectedDrawing && (
+                  <DrawingInspectorBar
+                    key={selectedDrawing.id}
+                    drawing={selectedDrawing}
+                    isEditingLabel={isEditingLabel}
+                    onSetEditingLabel={setIsEditingLabel}
+                    onUpdate={drawingsStore.update}
+                    onDelete={drawingsStore.remove}
+                    onClose={() => {
+                      setSelectedDrawingId(null);
+                      setIsEditingLabel(false);
+                    }}
+                  />
+                )}
+              </>
+            )}
+            {drawingsStore.error && (
+              <div
+                role="alert"
+                className="absolute bottom-3 left-3 z-30 flex items-center gap-2 rounded border border-down bg-background px-3 py-1.5 text-xs text-down-text shadow-md"
+              >
+                <span>{drawingsStore.error}</span>
+                <button
+                  type="button"
+                  onClick={drawingsStore.clearError}
+                  className="font-semibold hover:underline"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+            {feed.status === "reconnecting" && bars !== null && (
+              <ReconnectBanner
+                lastCandleAt={lastCandleAt}
+                retryIn={retryIn}
+                onRetryNow={feed.retryNow}
+              />
+            )}
+          </div>
+          <footer className="flex h-7 shrink-0 items-center justify-between border-t border-line bg-surface px-3 font-mono text-[11px] text-muted">
+            <div className="flex items-center gap-3">
+              <span>{bars ? `${bars.length} candles` : ""}</span>
+              <span>
+                {drawingsStore.loading
+                  ? "Loading drawings…"
+                  : drawingsStore.saving
+                    ? "Saving drawing…"
+                    : `${drawingsStore.drawings.length} drawings`}
+              </span>
+            </div>
+            <span>{now ? formatUtcClock(now) : ""}</span>
+          </footer>
+        </main>
+
+        <aside className="hidden w-80 shrink-0 flex-col border-l border-line bg-surface md:flex">
+          <WatchlistPanel current={symbol} markets={markets} onSelect={selectSymbol} />
+          <QuoteCard symbol={symbol} market={market} stats={stats} />
+        </aside>
+      </div>
+
+      {isPickerOpen && (
+        <SymbolPicker
+          markets={markets}
+          marketsError={marketsError}
+          current={symbol}
+          onSelect={selectSymbol}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

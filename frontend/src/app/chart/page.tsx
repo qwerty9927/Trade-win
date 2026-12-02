@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { ChartSkeleton } from "@/components/chart/ChartStates";
-import { ChartView } from "@/components/chart/ChartView";
-import { loadMarkets } from "@/lib/api/markets";
-import { parseChartParams } from "@/lib/market/params";
+import { ChartSkeleton, ChartView } from "@/features/chart";
+import { loadMarkets } from "@/features/markets/server";
+import { parseChartParams } from "@/lib/market/chartParams";
 
 export const metadata: Metadata = { title: "Chart · Trade-win" };
 

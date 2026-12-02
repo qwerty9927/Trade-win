@@ -7,11 +7,16 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/tests/**/*.test.ts"],
     coverage: {
       provider: "v8",
-      include: ["src/lib/**/*.ts"],
-      exclude: ["src/**/*.test.ts", "src/lib/api/types.ts"],
+      include: [
+        "src/lib/**/*.ts",
+        "src/config/**/*.ts",
+        "src/features/*/services/**/*.ts",
+        "src/features/*/utils/**/*.ts",
+      ],
+      exclude: ["src/**/*.test.ts"],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },
   },

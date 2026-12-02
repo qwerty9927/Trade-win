@@ -1,6 +1,6 @@
 import { failure, proxyGet } from "@/lib/api/proxy";
+import { normalizeProductId } from "@/lib/market/chartParams";
 import { isInterval } from "@/lib/market/intervals";
-import { normalizeProductId } from "@/lib/market/params";
 
 export async function GET(
   request: Request,

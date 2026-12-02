@@ -16,7 +16,10 @@ Python backend (`backend/`, FastAPI + Pydantic + PyMongo) + Next.js frontend (`f
 - Database errors are logged and returned as a generic 503; upstream market data errors are logged and returned as a generic 502.
 - Tests build the app with `tests/conftest.py` in-memory fakes (`httpx.ASGITransport` / `httpx.MockTransport`); never hit Mongo outside `@pytest.mark.integration` tests.
 - Frontend: Next.js 16 with `cacheComponents` on. Read `frontend/AGENTS.md` and `node_modules/next/dist/docs/` before changing Next APIs. Wrap uncached fetches in `<Suspense>`.
-- The backend URL for the frontend is the server-only `API_URL` (`src/lib/config.ts`). The API contract is unchanged across backend implementations.
+- The backend URL for the frontend is the server-only `API_URL` (`src/config/env.ts`). The API contract is unchanged across backend implementations.
+- Frontend layout is feature-based: `src/features/<feature>/` (`chart`, `drawings`, `markets`) holds components, hooks, services, utils and types. Inside a feature use deep `@/` imports. `app/` and other features import only from the feature's `index.ts` (client-safe) or `server.ts` (server-only code such as `loadMarkets`). Shared code (`components/`, `hooks/`, `lib/`, `types/`, `config/`) never imports from `features/`.
+- Custom React hooks (`use*`) live in a `hooks/` folder: `src/hooks/` when shared, `src/features/<feature>/hooks/` otherwise. Name files after their responsibility (`toolCatalog.ts`, `liveFeed.ts`, `backendClient.ts`), not a generic word.
+- Frontend tests live in `src/tests/`, mirroring the source path (`src/lib/api/backendClient.ts` → `src/tests/lib/api/backendClient.test.ts`). Vitest only collects `src/tests/**/*.test.ts`.
 
 ## Git & Commit Rules
 
