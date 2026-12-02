@@ -45,18 +45,22 @@ async def stream_market(
     """Stream live events for `product_id` until the browser disconnects."""
     allowed: frozenset[str] = websocket.app.state.allowed_origins
     client = websocket.client.host if websocket.client else UNKNOWN_CLIENT
+
     if websocket.headers.get("origin") not in allowed:
         await _reject(websocket, CLOSE_POLICY_VIOLATION, "origin not allowed")
         return
+
     try:
         hub.check_capacity(client)
     except CapacityError:
         await _reject(websocket, CLOSE_TRY_AGAIN_LATER, "too many viewers")
         return
     resolved, close_code = await _resolve_market(product_id, markets)
+
     if resolved is None:
         await _reject(websocket, close_code, "market unavailable")
         return
+
     try:
         async with hub.subscribe(resolved, client) as subscription:
             await websocket.accept()
@@ -88,6 +92,7 @@ async def _resolve_market(raw: str, markets: MarketService) -> tuple[ProductId |
 
 async def _send_snapshot(websocket: WebSocket, subscription: Subscription) -> None:
     await _send(websocket, StatusMessage(state=subscription.snapshot.state))
+
     if subscription.snapshot.ticker is not None:
         await _send(websocket, TickerMessage.from_domain(subscription.snapshot.ticker))
 
@@ -96,30 +101,36 @@ async def _pump(websocket: WebSocket, subscription: Subscription) -> None:
     """Forward events while watching for the browser closing the socket."""
     disconnected = asyncio.create_task(_wait_for_disconnect(websocket))
     next_event: asyncio.Task[FeedEvent] | None = None
+
     try:
         while True:
             next_event = asyncio.create_task(subscription.get())
             done, _ = await asyncio.wait(
                 {next_event, disconnected}, return_when=asyncio.FIRST_COMPLETED
             )
+
             if next_event not in done:
                 return
             event = next_event.result()
             await _send(websocket, to_message(event))
+
             if subscription.take_lagged():
                 await _send(websocket, LaggedMessage())
     finally:
         for task in (next_event, disconnected):
             if task is not None:
                 task.cancel()
+
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await task
 
 
 async def _wait_for_disconnect(websocket: WebSocket) -> None:
     """Drain client frames (ignored) until the browser disconnects."""
+
     while True:
         message = await websocket.receive()
+
         if message["type"] == "websocket.disconnect":
             return
 

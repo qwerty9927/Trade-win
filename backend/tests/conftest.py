@@ -66,12 +66,6 @@ TEST_ENV: dict[str, str] = {
 }
 
 
-def make_test_settings(**overrides: str) -> Settings:
-    """Build `Settings` from `TEST_ENV` with per-test string overrides."""
-    env = {**TEST_ENV, **overrides}
-    return Settings.from_lookup(env.get)
-
-
 class InMemoryWatchlistRepository:
     """In-memory `WatchlistRepository` fake for HTTP API tests."""
 
@@ -355,6 +349,12 @@ class FakeFeed:
         self._queue.put_nowait(event)
 
 
+def make_test_settings(**overrides: str) -> Settings:
+    """Build `Settings` from `TEST_ENV` with per-test string overrides."""
+    env = {**TEST_ENV, **overrides}
+    return Settings.from_lookup(env.get)
+
+
 def build_test_app(
     *,
     database_up: bool = True,
@@ -454,6 +454,11 @@ async def mongo_test_database() -> AsyncIterator[AsyncDatabase[dict[str, object]
         await client.close()
 
 
+def load_fixture_text(name: str) -> str:
+    """Read raw JSON fixture text from `tests/fixtures/coinbase/`."""
+    return (FIXTURES_DIR / name).read_text(encoding="utf-8")
+
+
 async def _create_test_indexes(db: AsyncDatabase[dict[str, object]]) -> None:
     watchlists = db.get_collection(WATCHLIST_COLLECTION)
     await watchlists.create_index([("name", ASCENDING)], unique=True)
@@ -467,11 +472,6 @@ async def _create_test_indexes(db: AsyncDatabase[dict[str, object]]) -> None:
     await drawings.create_index(
         [("product_id", ASCENDING), ("created_at", DESCENDING), ("_id", DESCENDING)]
     )
-
-
-def load_fixture_text(name: str) -> str:
-    """Read raw JSON fixture text from `tests/fixtures/coinbase/`."""
-    return (FIXTURES_DIR / name).read_text(encoding="utf-8")
 
 
 def _make_market(product_id: str, base_name: str, quote_name: str) -> Market:

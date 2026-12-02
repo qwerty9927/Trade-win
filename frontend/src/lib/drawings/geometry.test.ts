@@ -4,9 +4,7 @@ import type { ChartDrawing } from "@/lib/api/types";
 import {
   type TimeCoordAdapter,
   computeAnchoredVwap,
-  computeLinearRegression,
   computePositionMetrics,
-  computeVolumeProfile,
   hitTestDrawing,
   projectTimeToX,
   projectXToTime,
@@ -34,11 +32,8 @@ const LINEAR_ADAPTER: TimeCoordAdapter = {
 
 describe("cross-interval time projection", () => {
   it("interpolates timestamps between 1h bars and extrapolates future timestamps", () => {
-    // Midpoint between bar 0 (1000) and bar 1 (4600) is 2800 -> x = 50
     expect(projectTimeToX(2800, BARS, LINEAR_ADAPTER)).toBeCloseTo(50);
-    // Two bars past the last candle (8200 + 2 * 3600 = 15400) -> x = 400
     expect(projectTimeToX(15400, BARS, LINEAR_ADAPTER)).toBeCloseTo(400);
-    // One bar before first candle (1000 - 3600 = -2600) -> x = -100
     expect(projectTimeToX(-2600, BARS, LINEAR_ADAPTER)).toBeCloseTo(-100);
   });
 
@@ -49,7 +44,7 @@ describe("cross-interval time projection", () => {
 });
 
 describe("drawing hit testing & indicator math", () => {
-  it("detects hits on trendline segments and horizontal lines", () => {
+  it("detects hits on trendline segments", () => {
     const trendline: ChartDrawing = {
       id: "d1",
       product_id: "BTC-USD",
@@ -75,18 +70,10 @@ describe("drawing hit testing & indicator math", () => {
     expect(hitTestDrawing(trendline, 50, 220, toPoint, 800, 600)).toBe(false);
   });
 
-  it("computes linear regression, anchored VWAP, volume profile, and position metrics", () => {
-    const reg = computeLinearRegression(BARS, 1000, 8200);
-    expect(reg).not.toBeNull();
-    expect(reg?.endMid).toBeGreaterThan(reg?.startMid ?? 0);
-
+  it("computes anchored VWAP and position metrics", () => {
     const vwap = computeAnchoredVwap(BARS, 4600);
     expect(vwap).toHaveLength(2);
     expect(vwap[0].value).toBeCloseTo((115 + 100 + 110) / 3);
-
-    const profile = computeVolumeProfile(BARS, 1000, 8200, 5);
-    expect(profile).toHaveLength(5);
-    expect(profile.some((b) => b.ratio === 1)).toBe(true);
 
     const metrics = computePositionMetrics(false, 100, 120);
     expect(metrics.target).toBe(120);

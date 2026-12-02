@@ -65,6 +65,7 @@ class SyncCandles:
         """
         synced_through = await self._state.get(product)
         plan = plan_sync(synced_through, now, overlap=self._overlap, lookback=self._lookback)
+
         if plan.skipped is not None:
             start, end = plan.skipped
             logger.warning(
@@ -76,6 +77,7 @@ class SyncCandles:
 
         windows = plan.window_ends[: self._max_windows]
         stored = 0
+
         for window_end in windows:
             await asyncio.sleep(self._pause_secs)
             fetched = await self._provider.get_candles(product, SYNC_INTERVAL, window_end)

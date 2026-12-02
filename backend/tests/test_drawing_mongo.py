@@ -95,6 +95,65 @@ async def test_corrupt_drawing_document_raises_database_error() -> None:
             await repo.get(oid_str)
 
 
+class _RecordingCursor:
+    def sort(self, _keys: object) -> "_RecordingCursor":
+        return self
+
+    def skip(self, _count: int) -> "_RecordingCursor":
+        return self
+
+    def limit(self, _count: int) -> "_RecordingCursor":
+        return self
+
+    async def to_list(self, length: int) -> list[dict[str, object]]:
+        return []
+
+
+class _RecordingCollection:
+    def __init__(self) -> None:
+        self.filters: list[dict[str, object]] = []
+
+    def find(self, query: dict[str, object]) -> _RecordingCursor:
+        self.filters.append(query)
+        return _RecordingCursor()
+
+    async def count_documents(self, query: dict[str, object]) -> int:
+        self.filters.append(query)
+        return 0
+
+    async def find_one(self, query: dict[str, object]) -> None:
+        self.filters.append(query)
+
+    async def find_one_and_update(
+        self, query: dict[str, object], *_args: object, **_kw: object
+    ) -> None:
+        self.filters.append(query)
+
+
+class _RecordingDatabase:
+    def __init__(self) -> None:
+        self.collection = _RecordingCollection()
+
+    def get_collection(self, _name: str) -> _RecordingCollection:
+        return self.collection
+
+
+async def test_reads_only_match_drawings_with_supported_tools() -> None:
+    fake_db = _RecordingDatabase()
+    repo = MongoDrawingRepository(cast(AsyncDatabase[dict[str, object]], fake_db))
+    oid = str(ObjectId())
+
+    await repo.list_for_product(ProductId.parse("BTC-USD"), None, 0, 10)
+    await repo.list_for_product(ProductId.parse("BTC-USD"), Interval.H1, 0, 10)
+    await repo.get(oid)
+    await repo.update(oid, DrawingChanges(locked=True))
+
+    supported = {"$in": [tool.value for tool in DrawingTool]}
+    assert len(fake_db.collection.filters) == 6
+    assert all(query["tool"] == supported for query in fake_db.collection.filters)
+    assert "pitchfork" not in supported["$in"]
+
+
 @pytest.mark.integration
 async def test_mongo_drawing_crud_and_decimal128_roundtrip() -> None:
     async with _with_repository() as repo:
@@ -133,6 +192,53 @@ async def test_mongo_drawing_crud_and_decimal128_roundtrip() -> None:
 
         assert await repo.delete(created.id) is True
         assert await repo.get(created.id) is None
+
+
+@pytest.mark.integration
+async def test_drawings_with_removed_tools_are_skipped_not_fatal() -> None:
+    btc = ProductId.parse("BTC-USD")
+    async with mongo_test_database() as db:
+        repo = MongoDrawingRepository(db)
+        kept = await repo.create(
+            NewDrawing(
+                product_id=btc,
+                interval=None,
+                tool=DrawingTool.TRENDLINE,
+                anchors=[DrawingAnchor(time=1_700_000_000, price=Decimal("59000"))],
+                style=DrawingStyle(
+                    color="#2962ff", line_width=2, line_style=DrawingLineStyle.SOLID
+                ),
+            )
+        )
+        legacy_id = ObjectId()
+        now = datetime.now(UTC)
+        await db.get_collection("drawings").insert_one(
+            {
+                "_id": legacy_id,
+                "product_id": "BTC-USD",
+                "interval": None,
+                "tool": "pitchfork",
+                "anchors": [{"time": 1_700_000_000, "price": Decimal128("59000")}],
+                "style": {
+                    "color": "#2962ff",
+                    "line_width": 2,
+                    "line_style": "solid",
+                    "fill_color": None,
+                    "fill_opacity": None,
+                },
+                "label": None,
+                "locked": False,
+                "visible": True,
+                "created_at": now,
+                "updated_at": now,
+            }
+        )
+
+        items, total = await repo.list_for_product(btc, None, 0, 10)
+        assert ([item.id for item in items], total) == ([kept.id], 1)
+        assert await repo.get(str(legacy_id)) is None
+        assert await repo.update(str(legacy_id), DrawingChanges(locked=True)) is None
+        assert await repo.delete_for_product(btc) == 2
 
 
 @asynccontextmanager

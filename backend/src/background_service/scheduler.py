@@ -29,6 +29,7 @@ class BackgroundScheduler:
 
     def start(self) -> None:
         """Register the candle sync job and start APScheduler; idempotent when running."""
+
         if self._scheduler.running:
             return
         next_run_time = datetime.now(UTC) if self._run_immediately else undefined
@@ -50,5 +51,6 @@ class BackgroundScheduler:
 
     async def shutdown(self, *, wait: bool = True) -> None:
         """Shut down APScheduler cleanly if currently running."""
+
         if self._scheduler.running:
             self._scheduler.shutdown(wait=wait)

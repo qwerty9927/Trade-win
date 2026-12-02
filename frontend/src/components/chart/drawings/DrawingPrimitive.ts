@@ -24,9 +24,7 @@ import {
   type ScreenPoint,
   type TimeCoordAdapter,
   computeAnchoredVwap,
-  computeLinearRegression,
   computePositionMetrics,
-  computeVolumeProfile,
   projectTimeToX,
 } from "@/lib/drawings/geometry";
 import type { ChartBar } from "@/lib/market/candles";
@@ -45,8 +43,6 @@ export interface PrimitiveRenderState {
   readonly selectedId: string | null;
   readonly hoveredId: string | null;
   readonly eraserActive: boolean;
-  readonly spotlightTrail: readonly ScreenPoint[];
-  readonly magicSnap: { readonly x: number; readonly y: number; readonly label: string } | null;
 }
 
 const DEFAULT_RENDER_STATE: PrimitiveRenderState = {
@@ -56,8 +52,6 @@ const DEFAULT_RENDER_STATE: PrimitiveRenderState = {
   selectedId: null,
   hoveredId: null,
   eraserActive: false,
-  spotlightTrail: [],
-  magicSnap: null,
 };
 
 function dashFor(style: DrawingLineStyle): number[] {
@@ -138,7 +132,6 @@ function renderOneDrawing(
   },
   pts: readonly ScreenPoint[],
   bars: readonly ChartBar[],
-  toPoint: (anchor: DrawingAnchor) => ScreenPoint | null,
   priceToY: (price: number) => number | null,
   timeToX: (time: number) => number | null,
   width: number,
@@ -190,45 +183,9 @@ function renderOneDrawing(
       ctx.stroke();
       break;
     }
-    case "crossline": {
-      ctx.beginPath();
-      ctx.moveTo(0, p0.y);
-      ctx.lineTo(width, p0.y);
-      ctx.moveTo(p0.x, 0);
-      ctx.lineTo(p0.x, height);
-      ctx.stroke();
-      break;
-    }
-    case "trendline":
-    case "info_line":
-    case "trend_angle": {
+    case "trendline": {
       if (!p1) break;
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.stroke();
-      if (item.tool === "info_line" && a0 && a1) {
-        const dp = Number(a1.price) - Number(a0.price);
-        const pct = Number(a0.price) !== 0 ? (dp / Number(a0.price)) * 100 : 0;
-        drawBadge(
-          ctx,
-          `${dp >= 0 ? "+" : ""}${dp.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`,
-          (p0.x + p1.x) / 2 + 8,
-          (p0.y + p1.y) / 2,
-          strokeColor,
-        );
-      }
-      if (item.tool === "trend_angle") {
-        ctx.save();
-        ctx.setLineDash([3, 3]);
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p0.x + 60, p0.y);
-        ctx.stroke();
-        const deg = (-Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180) / Math.PI;
-        drawBadge(ctx, `${deg.toFixed(1)}°`, p0.x + 48, p0.y - 14, strokeColor);
-        ctx.restore();
-      }
+      strokePolyline(ctx, [p0, p1]);
       break;
     }
     case "ray":
@@ -250,118 +207,27 @@ function renderOneDrawing(
       }
       break;
     }
-    case "parallel_channel":
-    case "flat_top_bottom":
-    case "disjoint_channel": {
+    case "parallel_channel": {
       if (!p1) break;
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.stroke();
+      strokePolyline(ctx, [p0, p1]);
       if (p2) {
         const dy = p2.y - (p0.y + p1.y) / 2;
-        const offsetY = item.tool === "disjoint_channel" ? p2.y - p1.y : dy;
-        const q0 = { x: p0.x, y: item.tool === "flat_top_bottom" ? p2.y : p0.y + offsetY };
-        const q1 = { x: p1.x, y: item.tool === "flat_top_bottom" ? p2.y : p1.y + offsetY };
+        const q0 = { x: p0.x, y: p0.y + dy };
+        const q1 = { x: p1.x, y: p1.y + dy };
         fillPolygon(ctx, [p0, p1, q1, q0], fillColor);
-        ctx.beginPath();
-        ctx.moveTo(q0.x, q0.y);
-        ctx.lineTo(q1.x, q1.y);
-        ctx.stroke();
+        strokePolyline(ctx, [q0, q1]);
         ctx.save();
         ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo((p0.x + q0.x) / 2, (p0.y + q0.y) / 2);
-        ctx.lineTo((p1.x + q1.x) / 2, (p1.y + q1.y) / 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-      break;
-    }
-    case "regression_trend": {
-      if (!a0 || !a1) break;
-      const reg = computeLinearRegression(bars, a0.time, a1.time);
-      if (!reg) {
-        if (p1) strokePolyline(ctx, [p0, p1]);
-        break;
-      }
-      const xStart = timeToX(reg.startTime);
-      const xEnd = timeToX(reg.endTime);
-      const yMidStart = priceToY(reg.startMid);
-      const yMidEnd = priceToY(reg.endMid);
-      const yUpStart = priceToY(reg.startMid + reg.stdDev * 2);
-      const yUpEnd = priceToY(reg.endMid + reg.stdDev * 2);
-      const yDnStart = priceToY(reg.startMid - reg.stdDev * 2);
-      const yDnEnd = priceToY(reg.endMid - reg.stdDev * 2);
-      if (
-        xStart !== null &&
-        xEnd !== null &&
-        yMidStart !== null &&
-        yMidEnd !== null &&
-        yUpStart !== null &&
-        yUpEnd !== null &&
-        yDnStart !== null &&
-        yDnEnd !== null
-      ) {
-        fillPolygon(
-          ctx,
-          [
-            { x: xStart, y: yUpStart },
-            { x: xEnd, y: yUpEnd },
-            { x: xEnd, y: yDnEnd },
-            { x: xStart, y: yDnStart },
-          ],
-          fillColor,
-        );
         strokePolyline(ctx, [
-          { x: xStart, y: yUpStart },
-          { x: xEnd, y: yUpEnd },
-        ]);
-        strokePolyline(ctx, [
-          { x: xStart, y: yDnStart },
-          { x: xEnd, y: yDnEnd },
-        ]);
-        ctx.save();
-        ctx.setLineDash([4, 3]);
-        strokePolyline(ctx, [
-          { x: xStart, y: yMidStart },
-          { x: xEnd, y: yMidEnd },
+          { x: (p0.x + q0.x) / 2, y: (p0.y + q0.y) / 2 },
+          { x: (p1.x + q1.x) / 2, y: (p1.y + q1.y) / 2 },
         ]);
         ctx.restore();
       }
-      break;
-    }
-    case "pitchfork":
-    case "schiff_pitchfork":
-    case "modified_schiff_pitchfork":
-    case "inside_pitchfork": {
-      if (!p1) break;
-      if (!p2) {
-        strokePolyline(ctx, [p0, p1]);
-        break;
-      }
-      const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
-      const origin =
-        item.tool === "schiff_pitchfork"
-          ? { x: p0.x, y: (p0.y + p1.y) / 2 }
-          : item.tool === "modified_schiff_pitchfork"
-            ? { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 }
-            : item.tool === "inside_pitchfork"
-              ? { x: (p0.x + mid.x) / 2, y: (p0.y + mid.y) / 2 }
-              : p0;
-      const dx = mid.x - origin.x;
-      const dy = mid.y - origin.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const scale = (width + height) / len;
-      strokePolyline(ctx, [p1, p2]);
-      strokePolyline(ctx, [origin, { x: origin.x + dx * scale, y: origin.y + dy * scale }]);
-      strokePolyline(ctx, [p1, { x: p1.x + dx * scale, y: p1.y + dy * scale }]);
-      strokePolyline(ctx, [p2, { x: p2.x + dx * scale, y: p2.y + dy * scale }]);
       break;
     }
     case "fib_retracement":
-    case "trend_based_fib_extension":
-    case "fib_channel": {
+    case "trend_based_fib_extension": {
       if (!p1 || !a0 || !a1) break;
       const leftX = Math.min(p0.x, p1.x);
       const rightX = Math.max(p0.x, p1.x, leftX + 120);
@@ -394,88 +260,8 @@ function renderOneDrawing(
       ctx.restore();
       break;
     }
-    case "fib_time_zone":
-    case "trend_based_fib_time":
-    case "cyclic_lines":
-    case "time_cycles": {
-      if (!p1) break;
-      const span = Math.max(Math.abs(p1.x - p0.x), 8);
-      const multipliers =
-        item.tool === "cyclic_lines" || item.tool === "time_cycles"
-          ? [0, 1, 2, 3, 4, 5, 6]
-          : [0, 1, 2, 3, 5, 8, 13];
-      for (const m of multipliers) {
-        const x = p0.x + m * span;
-        if (x > width) break;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, height);
-        ctx.stroke();
-      }
-      if (item.tool === "time_cycles") {
-        ctx.beginPath();
-        ctx.arc(p0.x + span / 2, p0.y, span / 2, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      break;
-    }
-    case "fib_speed_resistance_fan":
-    case "gann_fan":
-    case "pitchfan":
-    case "fib_wedge": {
-      if (!p1) break;
-      const dx = p1.x - p0.x;
-      const dy = p1.y - p0.y;
-      for (const ratio of [0.25, 0.382, 0.5, 0.618, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p0.x + dx * 2, p0.y + dy * ratio * 2);
-        ctx.stroke();
-      }
-      break;
-    }
-    case "fib_circles":
-    case "fib_spiral":
-    case "fib_speed_resistance_arcs": {
-      if (!p1) break;
-      const baseR = Math.max(Math.hypot(p1.x - p0.x, p1.y - p0.y), 4);
-      for (const ratio of [0.382, 0.5, 0.618, 1]) {
-        ctx.beginPath();
-        if (item.tool === "fib_speed_resistance_arcs") {
-          ctx.arc(p0.x, p0.y, baseR * ratio, 0, Math.PI);
-        } else {
-          ctx.arc(p0.x, p0.y, baseR * ratio, 0, Math.PI * 2);
-        }
-        ctx.stroke();
-      }
-      break;
-    }
-    case "gann_box":
-    case "gann_square":
-    case "gann_square_fixed": {
-      if (!p1) break;
-      const x = Math.min(p0.x, p1.x);
-      const y = Math.min(p0.y, p1.y);
-      const w = Math.abs(p1.x - p0.x);
-      const h = Math.abs(p1.y - p0.y);
-      ctx.fillStyle = fillColor;
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeRect(x, y, w, h);
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + w, y + h);
-      ctx.moveTo(x, y + h);
-      ctx.lineTo(x + w, y);
-      ctx.moveTo(x + w / 2, y);
-      ctx.lineTo(x + w / 2, y + h);
-      ctx.moveTo(x, y + h / 2);
-      ctx.lineTo(x + w, y + h / 2);
-      ctx.stroke();
-      break;
-    }
     case "long_position":
-    case "short_position":
-    case "position_forecast": {
+    case "short_position": {
       if (!p1 || !a0 || !a1) break;
       const isShort = item.tool === "short_position";
       const metrics = computePositionMetrics(isShort, Number(a0.price), Number(a1.price));
@@ -525,28 +311,6 @@ function renderOneDrawing(
       drawBadge(ctx, "AVWAP", p0.x + 8, p0.y - 12, strokeColor);
       break;
     }
-    case "fixed_range_volume_profile":
-    case "anchored_volume_profile": {
-      if (!a0) break;
-      const endTime = a1 ? a1.time : (bars[bars.length - 1]?.time ?? a0.time);
-      const leftX = Math.min(p0.x, p1 ? p1.x : width - 60);
-      const rightX = Math.max(p0.x, p1 ? p1.x : width - 60);
-      const boxW = Math.max(rightX - leftX, 90);
-      const buckets = computeVolumeProfile(bars, a0.time, endTime, 16);
-      for (const b of buckets) {
-        const y1 = priceToY(b.priceHigh);
-        const y2 = priceToY(b.priceLow);
-        if (y1 === null || y2 === null) continue;
-        const barH = Math.max(Math.abs(y2 - y1) - 1, 1);
-        ctx.fillStyle = fillColor;
-        ctx.fillRect(leftX, Math.min(y1, y2), boxW * 0.65 * b.ratio, barH);
-      }
-      ctx.beginPath();
-      ctx.moveTo(leftX, 20);
-      ctx.lineTo(leftX, height - 20);
-      ctx.stroke();
-      break;
-    }
     case "price_range":
     case "date_range":
     case "date_and_price_range": {
@@ -581,43 +345,17 @@ function renderOneDrawing(
       ctx.strokeRect(x, y, w, h);
       break;
     }
-    case "rotated_rectangle": {
+    case "circle": {
       if (!p1) break;
-      if (!p2) {
-        strokePolyline(ctx, [p0, p1]);
-        break;
-      }
-      const dx = p2.x - p1.x;
-      const dy = p2.y - p1.y;
-      const poly = [p0, p1, p2, { x: p0.x + dx, y: p0.y + dy }];
-      fillPolygon(ctx, poly, fillColor);
-      strokePolyline(ctx, poly, true);
-      break;
-    }
-    case "circle":
-    case "ellipse":
-    case "arc": {
-      if (!p1) break;
-      const rx = Math.abs(p1.x - p0.x);
-      const ry = item.tool === "circle" ? Math.hypot(p1.x - p0.x, p1.y - p0.y) : Math.abs(p1.y - p0.y);
-      const r = item.tool === "circle" ? ry : Math.max(rx, 4);
+      const r = Math.max(Math.hypot(p1.x - p0.x, p1.y - p0.y), 4);
       ctx.beginPath();
-      if (item.tool === "circle") {
-        ctx.arc(p0.x, p0.y, r, 0, Math.PI * 2);
-      } else if (item.tool === "arc") {
-        ctx.ellipse(p0.x, p0.y, Math.max(rx, 6), Math.max(ry, 6), 0, 0, Math.PI);
-      } else {
-        ctx.ellipse(p0.x, p0.y, Math.max(rx, 6), Math.max(ry, 6), 0, 0, Math.PI * 2);
-      }
-      if (item.tool !== "arc") {
-        ctx.fillStyle = fillColor;
-        ctx.fill();
-      }
+      ctx.arc(p0.x, p0.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = fillColor;
+      ctx.fill();
       ctx.stroke();
       break;
     }
-    case "triangle":
-    case "triangle_pattern": {
+    case "triangle": {
       if (pts.length >= 3) {
         fillPolygon(ctx, pts, fillColor);
         strokePolyline(ctx, pts, true);
@@ -626,11 +364,10 @@ function renderOneDrawing(
       }
       break;
     }
-    case "arrow":
-    case "arrow_marker": {
+    case "arrow": {
       if (!p1) break;
       strokePolyline(ctx, [p0, p1]);
-      drawArrowHead(ctx, p0, p1, item.tool === "arrow_marker" ? 12 : 9);
+      drawArrowHead(ctx, p0, p1, 9);
       break;
     }
     case "arrow_mark_up":
@@ -641,19 +378,8 @@ function renderOneDrawing(
       drawArrowHead(ctx, tail, p0, 8);
       break;
     }
-    case "curve":
-    case "double_curve":
-    case "sine_line": {
-      if (!p1) break;
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      if (p2) {
-        ctx.quadraticCurveTo(p1.x, p1.y, p2.x, p2.y);
-      } else {
-        const cx = (p0.x + p1.x) / 2;
-        ctx.bezierCurveTo(cx, p0.y - 40, cx, p1.y + 40, p1.x, p1.y);
-      }
-      ctx.stroke();
+    case "brush": {
+      strokePolyline(ctx, pts);
       break;
     }
     case "highlighter": {
@@ -664,52 +390,13 @@ function renderOneDrawing(
       break;
     }
     case "text":
-    case "note":
-    case "price_note":
-    case "pin":
-    case "table":
     case "callout":
-    case "comment":
-    case "price_label":
-    case "signpost":
-    case "flag_mark":
-    case "image":
-    case "post":
-    case "idea": {
+    case "price_label": {
       const def = getToolDefinition(item.tool);
       const text = item.label || def.label;
-      if (p1) {
-        strokePolyline(ctx, [p0, p1]);
-      }
+      if (p1) strokePolyline(ctx, [p0, p1]);
       const badgePt = p1 ?? p0;
       drawBadge(ctx, text, badgePt.x + 6, badgePt.y, strokeColor);
-      break;
-    }
-    default: {
-      // Polylines, Brushes, XABCD, Cypher, Elliott Waves, Bars pattern, Ghost feed, Sector
-      strokePolyline(ctx, pts);
-      const waveLabels =
-        item.tool === "xabcd_pattern" || item.tool === "cypher_pattern"
-          ? ["X", "A", "B", "C", "D"]
-          : item.tool === "abcd_pattern"
-            ? ["A", "B", "C", "D"]
-            : item.tool === "elliott_impulse_wave"
-              ? ["0", "1", "2", "3", "4", "5"]
-              : item.tool === "elliott_correction_wave"
-                ? ["0", "A", "B", "C"]
-                : item.tool === "elliott_triangle_wave"
-                  ? ["0", "A", "B", "C", "D", "E"]
-                  : null;
-      if (waveLabels) {
-        ctx.save();
-        ctx.font = "11px Inter, system-ui, sans-serif";
-        ctx.fillStyle = strokeColor;
-        pts.forEach((pt, idx) => {
-          const lbl = waveLabels[idx];
-          if (lbl) ctx.fillText(lbl, pt.x + 4, pt.y - 6);
-        });
-        ctx.restore();
-      }
       break;
     }
   }
@@ -728,8 +415,6 @@ function renderOneDrawing(
   }
 
   ctx.restore();
-
-  void toPoint;
 }
 
 class DrawingPaneRenderer implements IPrimitivePaneRenderer {
@@ -775,7 +460,6 @@ class DrawingPaneRenderer implements IPrimitivePaneRenderer {
           drawing,
           pts,
           this.state.bars,
-          toPoint,
           priceToY,
           timeToX,
           mediaSize.width,
@@ -794,7 +478,6 @@ class DrawingPaneRenderer implements IPrimitivePaneRenderer {
           this.state.draft,
           pts,
           this.state.bars,
-          toPoint,
           priceToY,
           timeToX,
           mediaSize.width,
@@ -802,36 +485,6 @@ class DrawingPaneRenderer implements IPrimitivePaneRenderer {
           true,
           false,
         );
-      }
-
-      if (this.state.spotlightTrail.length > 0) {
-        context.save();
-        for (let i = 0; i < this.state.spotlightTrail.length; i += 1) {
-          const pt = this.state.spotlightTrail[i];
-          const alpha = ((i + 1) / this.state.spotlightTrail.length) * 0.65;
-          context.fillStyle = `rgba(217, 58, 64, ${alpha.toFixed(2)})`;
-          context.beginPath();
-          context.arc(pt.x, pt.y, i === this.state.spotlightTrail.length - 1 ? 6 : 3, 0, Math.PI * 2);
-          context.fill();
-        }
-        context.restore();
-      }
-
-      if (this.state.magicSnap) {
-        context.save();
-        context.strokeStyle = "#2962ff";
-        context.lineWidth = 1.5;
-        context.beginPath();
-        context.arc(this.state.magicSnap.x, this.state.magicSnap.y, 6, 0, Math.PI * 2);
-        context.stroke();
-        drawBadge(
-          context,
-          this.state.magicSnap.label,
-          this.state.magicSnap.x + 10,
-          this.state.magicSnap.y - 10,
-          "#2962ff",
-        );
-        context.restore();
       }
     });
   }

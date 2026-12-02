@@ -4,8 +4,6 @@ export type CursorToolId =
   | "cursor_cross"
   | "cursor_dot"
   | "cursor_arrow"
-  | "cursor_demonstration"
-  | "cursor_magic"
   | "cursor_eraser";
 
 export type AnyRailToolId = CursorToolId | DrawingToolId;
@@ -14,7 +12,6 @@ export type ToolSlotId =
   | "cursors"
   | "trend"
   | "fib_gann"
-  | "patterns"
   | "forecast_measure"
   | "shapes"
   | "annotations";
@@ -22,7 +19,6 @@ export type ToolSlotId =
 export type AnchorRule =
   | { readonly kind: "cursor" }
   | { readonly kind: "fixed"; readonly count: number }
-  | { readonly kind: "polyline"; readonly min: number; readonly max: number }
   | { readonly kind: "freehand" };
 
 export interface ToolDefinition {
@@ -149,8 +145,6 @@ export const GROUP_1_SLOTS: readonly ToolSlotSpec[] = [
           cursor("cursor_cross", "Cross", "Standard crosshair cursor for reading prices and times."),
           cursor("cursor_dot", "Dot", "Minimal dot cursor without crosshair lines."),
           cursor("cursor_arrow", "Arrow", "Clean pointer arrow without crosshair guidelines."),
-          cursor("cursor_demonstration", "Demonstration", "Spotlight trail for presenting chart setups."),
-          cursor("cursor_magic", "Magic", "Snaps cursor highlight to nearest candle OHLC."),
           cursor("cursor_eraser", "Eraser", "Click any drawing on the chart to delete it."),
         ],
       },
@@ -167,38 +161,23 @@ export const GROUP_1_SLOTS: readonly ToolSlotSpec[] = [
         tools: [
           drawTool("trendline", "Trendline", "trend", "LINES", { kind: "fixed", count: 2 }, { shortcut: "⌥ T" }),
           drawTool("ray", "Ray", "trend", "LINES", { kind: "fixed", count: 2 }),
-          drawTool("info_line", "Info line", "trend", "LINES", { kind: "fixed", count: 2 }, { helpText: "Trendline showing price delta, percent change, and angle." }),
           drawTool("extended_line", "Extended line", "trend", "LINES", { kind: "fixed", count: 2 }),
-          drawTool("trend_angle", "Trend angle", "trend", "LINES", { kind: "fixed", count: 2 }),
           drawTool("horizontal_line", "Horizontal line", "trend", "LINES", { kind: "fixed", count: 1 }, { shortcut: "⌥ H" }),
           drawTool("horizontal_ray", "Horizontal ray", "trend", "LINES", { kind: "fixed", count: 1 }, { shortcut: "⌥ J" }),
           drawTool("vertical_line", "Vertical line", "trend", "LINES", { kind: "fixed", count: 1 }, { shortcut: "⌥ V" }),
-          drawTool("crossline", "Crossline", "trend", "LINES", { kind: "fixed", count: 1 }, { shortcut: "⌥ C" }),
         ],
       },
       {
         header: "CHANNELS",
         tools: [
           drawTool("parallel_channel", "Parallel channel", "trend", "CHANNELS", { kind: "fixed", count: 3 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("regression_trend", "Regression trend", "trend", "CHANNELS", { kind: "fixed", count: 2 }, { defaultStyle: DEFAULT_SHADED_STYLE, helpText: "Linear regression mean and ±2σ channel across the selected bar range." }),
-          drawTool("flat_top_bottom", "Flat top/bottom", "trend", "CHANNELS", { kind: "fixed", count: 3 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("disjoint_channel", "Disjoint channel", "trend", "CHANNELS", { kind: "fixed", count: 3 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-        ],
-      },
-      {
-        header: "PITCHFORKS",
-        tools: [
-          drawTool("pitchfork", "Pitchfork", "trend", "PITCHFORKS", { kind: "fixed", count: 3 }),
-          drawTool("schiff_pitchfork", "Schiff pitchfork", "trend", "PITCHFORKS", { kind: "fixed", count: 3 }),
-          drawTool("modified_schiff_pitchfork", "Modified Schiff pitchfork", "trend", "PITCHFORKS", { kind: "fixed", count: 3 }),
-          drawTool("inside_pitchfork", "Inside pitchfork", "trend", "PITCHFORKS", { kind: "fixed", count: 3 }),
         ],
       },
     ],
   },
   {
     id: "fib_gann",
-    label: "Gann and Fibonacci tools",
+    label: "Fibonacci tools",
     defaultToolId: "fib_retracement",
     allowFavorites: true,
     groups: [
@@ -207,61 +186,6 @@ export const GROUP_1_SLOTS: readonly ToolSlotSpec[] = [
         tools: [
           drawTool("fib_retracement", "Fib retracement", "fib_gann", "FIBONACCI", { kind: "fixed", count: 2 }, { shortcut: "⌥ F", defaultStyle: DEFAULT_SHADED_STYLE }),
           drawTool("trend_based_fib_extension", "Trend-based fib extension", "fib_gann", "FIBONACCI", { kind: "fixed", count: 3 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("fib_channel", "Fib channel", "fib_gann", "FIBONACCI", { kind: "fixed", count: 3 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("fib_time_zone", "Fib time zone", "fib_gann", "FIBONACCI", { kind: "fixed", count: 2 }),
-          drawTool("fib_speed_resistance_fan", "Fib speed resistance fan", "fib_gann", "FIBONACCI", { kind: "fixed", count: 2 }),
-          drawTool("trend_based_fib_time", "Trend-based fib time", "fib_gann", "FIBONACCI", { kind: "fixed", count: 3 }),
-          drawTool("fib_circles", "Fib circles", "fib_gann", "FIBONACCI", { kind: "fixed", count: 2 }),
-          drawTool("fib_spiral", "Fib spiral", "fib_gann", "FIBONACCI", { kind: "fixed", count: 2 }),
-          drawTool("fib_speed_resistance_arcs", "Fib speed resistance arcs", "fib_gann", "FIBONACCI", { kind: "fixed", count: 2 }),
-          drawTool("fib_wedge", "Fib wedge", "fib_gann", "FIBONACCI", { kind: "fixed", count: 3 }),
-          drawTool("pitchfan", "Pitchfan", "fib_gann", "FIBONACCI", { kind: "fixed", count: 3 }),
-        ],
-      },
-      {
-        header: "GANN",
-        tools: [
-          drawTool("gann_box", "Gann box", "fib_gann", "GANN", { kind: "fixed", count: 2 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("gann_square_fixed", "Gann square fixed", "fib_gann", "GANN", { kind: "fixed", count: 2 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("gann_square", "Gann square", "fib_gann", "GANN", { kind: "fixed", count: 2 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("gann_fan", "Gann fan", "fib_gann", "GANN", { kind: "fixed", count: 2 }),
-        ],
-      },
-    ],
-  },
-  {
-    id: "patterns",
-    label: "Patterns",
-    defaultToolId: "xabcd_pattern",
-    allowFavorites: true,
-    groups: [
-      {
-        header: "CHART PATTERNS",
-        tools: [
-          drawTool("xabcd_pattern", "XABCD pattern", "patterns", "CHART PATTERNS", { kind: "fixed", count: 5 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("cypher_pattern", "Cypher pattern", "patterns", "CHART PATTERNS", { kind: "fixed", count: 5 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("head_and_shoulders", "Head and shoulders", "patterns", "CHART PATTERNS", { kind: "fixed", count: 7 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("abcd_pattern", "ABCD pattern", "patterns", "CHART PATTERNS", { kind: "fixed", count: 4 }),
-          drawTool("triangle_pattern", "Triangle pattern", "patterns", "CHART PATTERNS", { kind: "fixed", count: 4 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("three_drives_pattern", "Three drives pattern", "patterns", "CHART PATTERNS", { kind: "fixed", count: 6 }),
-        ],
-      },
-      {
-        header: "ELLIOTT WAVES",
-        tools: [
-          drawTool("elliott_impulse_wave", "Elliott impulse wave (1·2·3·4·5)", "patterns", "ELLIOTT WAVES", { kind: "fixed", count: 6 }),
-          drawTool("elliott_correction_wave", "Elliott correction wave (A·B·C)", "patterns", "ELLIOTT WAVES", { kind: "fixed", count: 4 }),
-          drawTool("elliott_triangle_wave", "Elliott triangle wave (A·B·C·D·E)", "patterns", "ELLIOTT WAVES", { kind: "fixed", count: 6 }),
-          drawTool("elliott_double_combo_wave", "Elliott double combo wave (W·X·Y)", "patterns", "ELLIOTT WAVES", { kind: "fixed", count: 4 }),
-          drawTool("elliott_triple_combo_wave", "Elliott triple combo wave (W·X·Y·X·Z)", "patterns", "ELLIOTT WAVES", { kind: "fixed", count: 6 }),
-        ],
-      },
-      {
-        header: "CYCLES",
-        tools: [
-          drawTool("cyclic_lines", "Cyclic lines", "patterns", "CYCLES", { kind: "fixed", count: 2 }),
-          drawTool("time_cycles", "Time cycles", "patterns", "CYCLES", { kind: "fixed", count: 2 }),
-          drawTool("sine_line", "Sine line", "patterns", "CYCLES", { kind: "fixed", count: 2 }),
         ],
       },
     ],
@@ -277,18 +201,12 @@ export const GROUP_1_SLOTS: readonly ToolSlotSpec[] = [
         tools: [
           drawTool("long_position", "Long position", "forecast_measure", "FORECASTING", { kind: "fixed", count: 2 }, { defaultStyle: DEFAULT_LONG_STYLE, helpText: "Click entry and target/stop span to plot a long risk-reward setup." }),
           drawTool("short_position", "Short position", "forecast_measure", "FORECASTING", { kind: "fixed", count: 2 }, { defaultStyle: DEFAULT_SHORT_STYLE, helpText: "Click entry and target/stop span to plot a short risk-reward setup." }),
-          drawTool("position_forecast", "Position forecast", "forecast_measure", "FORECASTING", { kind: "fixed", count: 2 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("bars_pattern", "Bars pattern", "forecast_measure", "FORECASTING", { kind: "fixed", count: 2 }),
-          drawTool("ghost_feed", "Ghost feed", "forecast_measure", "FORECASTING", { kind: "fixed", count: 2 }),
-          drawTool("sector", "Sector", "forecast_measure", "FORECASTING", { kind: "fixed", count: 3 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
         ],
       },
       {
         header: "VOLUME-BASED",
         tools: [
           drawTool("anchored_vwap", "Anchored VWAP", "forecast_measure", "VOLUME-BASED", { kind: "fixed", count: 1 }, { helpText: "Click a bar to compute cumulative VWAP forward across loaded candles." }),
-          drawTool("fixed_range_volume_profile", "Fixed range volume profile", "forecast_measure", "VOLUME-BASED", { kind: "fixed", count: 2 }, { defaultStyle: DEFAULT_SHADED_STYLE, helpText: "Select start and end bars to plot a horizontal volume-by-price histogram." }),
-          drawTool("anchored_volume_profile", "Anchored volume profile", "forecast_measure", "VOLUME-BASED", { kind: "fixed", count: 1 }, { defaultStyle: DEFAULT_SHADED_STYLE, helpText: "Click a start bar to plot volume profile from that bar to the latest candle." }),
         ],
       },
       {
@@ -304,7 +222,7 @@ export const GROUP_1_SLOTS: readonly ToolSlotSpec[] = [
   {
     id: "shapes",
     label: "Geometric shapes",
-    defaultToolId: "brush",
+    defaultToolId: "rectangle",
     allowFavorites: true,
     groups: [
       {
@@ -317,7 +235,6 @@ export const GROUP_1_SLOTS: readonly ToolSlotSpec[] = [
       {
         header: "ARROWS",
         tools: [
-          drawTool("arrow_marker", "Arrow marker", "shapes", "ARROWS", { kind: "fixed", count: 2 }),
           drawTool("arrow", "Arrow", "shapes", "ARROWS", { kind: "fixed", count: 2 }),
           drawTool("arrow_mark_up", "Arrow mark up", "shapes", "ARROWS", { kind: "fixed", count: 1 }, { defaultStyle: DEFAULT_LONG_STYLE }),
           drawTool("arrow_mark_down", "Arrow mark down", "shapes", "ARROWS", { kind: "fixed", count: 1 }, { defaultStyle: DEFAULT_SHORT_STYLE }),
@@ -327,15 +244,8 @@ export const GROUP_1_SLOTS: readonly ToolSlotSpec[] = [
         header: "SHAPES",
         tools: [
           drawTool("rectangle", "Rectangle", "shapes", "SHAPES", { kind: "fixed", count: 2 }, { shortcut: "⌥ ⇧ R", defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("rotated_rectangle", "Rotated rectangle", "shapes", "SHAPES", { kind: "fixed", count: 3 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("path", "Path", "shapes", "SHAPES", { kind: "polyline", min: 2, max: 64 }, { helpText: "Click points to build a path; double-click or press Enter to finish." }),
           drawTool("circle", "Circle", "shapes", "SHAPES", { kind: "fixed", count: 2 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("ellipse", "Ellipse", "shapes", "SHAPES", { kind: "fixed", count: 3 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("polyline", "Polyline", "shapes", "SHAPES", { kind: "polyline", min: 2, max: 64 }, { helpText: "Click vertices; double-click or press Enter to finish." }),
           drawTool("triangle", "Triangle", "shapes", "SHAPES", { kind: "fixed", count: 3 }, { defaultStyle: DEFAULT_SHADED_STYLE }),
-          drawTool("arc", "Arc", "shapes", "SHAPES", { kind: "fixed", count: 3 }),
-          drawTool("curve", "Curve", "shapes", "SHAPES", { kind: "fixed", count: 3 }),
-          drawTool("double_curve", "Double curve", "shapes", "SHAPES", { kind: "fixed", count: 4 }),
         ],
       },
     ],
@@ -350,23 +260,8 @@ export const GROUP_1_SLOTS: readonly ToolSlotSpec[] = [
         header: "TEXT AND NOTES",
         tools: [
           drawTool("text", "Text", "annotations", "TEXT AND NOTES", { kind: "fixed", count: 1 }, { supportsLabel: true, defaultStyle: DEFAULT_ANNOTATION_STYLE }),
-          drawTool("note", "Note", "annotations", "TEXT AND NOTES", { kind: "fixed", count: 1 }, { supportsLabel: true, defaultStyle: DEFAULT_ANNOTATION_STYLE }),
-          drawTool("price_note", "Price note", "annotations", "TEXT AND NOTES", { kind: "fixed", count: 2 }, { supportsLabel: true, defaultStyle: DEFAULT_ANNOTATION_STYLE }),
-          drawTool("pin", "Pin", "annotations", "TEXT AND NOTES", { kind: "fixed", count: 1 }, { supportsLabel: true, defaultStyle: DEFAULT_ANNOTATION_STYLE }),
-          drawTool("table", "Table", "annotations", "TEXT AND NOTES", { kind: "fixed", count: 1 }, { supportsLabel: true, defaultStyle: DEFAULT_ANNOTATION_STYLE }),
           drawTool("callout", "Callout", "annotations", "TEXT AND NOTES", { kind: "fixed", count: 2 }, { supportsLabel: true, defaultStyle: DEFAULT_ANNOTATION_STYLE }),
-          drawTool("comment", "Comment", "annotations", "TEXT AND NOTES", { kind: "fixed", count: 1 }, { supportsLabel: true, defaultStyle: DEFAULT_ANNOTATION_STYLE }),
           drawTool("price_label", "Price label", "annotations", "TEXT AND NOTES", { kind: "fixed", count: 1 }, { supportsLabel: true, defaultStyle: DEFAULT_ANNOTATION_STYLE }),
-          drawTool("signpost", "Signpost", "annotations", "TEXT AND NOTES", { kind: "fixed", count: 1 }, { supportsLabel: true, defaultStyle: DEFAULT_ANNOTATION_STYLE }),
-          drawTool("flag_mark", "Flag mark", "annotations", "TEXT AND NOTES", { kind: "fixed", count: 1 }, { supportsLabel: true, defaultStyle: DEFAULT_ANNOTATION_STYLE }),
-        ],
-      },
-      {
-        header: "CONTENT",
-        tools: [
-          drawTool("image", "Image", "annotations", "CONTENT", { kind: "fixed", count: 1 }, { supportsLabel: true, defaultStyle: DEFAULT_ANNOTATION_STYLE }),
-          drawTool("post", "Post", "annotations", "CONTENT", { kind: "fixed", count: 1 }, { supportsLabel: true, defaultStyle: DEFAULT_ANNOTATION_STYLE }),
-          drawTool("idea", "Idea", "annotations", "CONTENT", { kind: "fixed", count: 1 }, { supportsLabel: true, defaultStyle: DEFAULT_ANNOTATION_STYLE }),
         ],
       },
     ],
@@ -407,7 +302,6 @@ const ALT_SHORTCUTS: Readonly<Record<string, DrawingToolId>> = {
   KeyH: "horizontal_line",
   KeyJ: "horizontal_ray",
   KeyV: "vertical_line",
-  KeyC: "crossline",
   KeyF: "fib_retracement",
 };
 

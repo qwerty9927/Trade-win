@@ -70,17 +70,21 @@ class CoinbaseFeed:
 
     def set_products(self, products: frozenset[ProductId]) -> None:
         """Replace the wanted markets; the owner task subscribes/unsubscribes to match."""
+
         if self._closed:
             return
         self._wanted = frozenset(products)
         self._changed.set()
+
         if self._task is None or self._task.done():
             self._task = asyncio.get_running_loop().create_task(self._run())
 
     async def events(self) -> AsyncIterator[FeedEvent]:
         """Yield events until `aclose` is called."""
+
         while True:
             event = await self._events.get()
+
             if event is None:
                 return
             yield event
@@ -88,10 +92,13 @@ class CoinbaseFeed:
     async def aclose(self) -> None:
         """Stop the owner task, close the connection, and end `events()`."""
         self._closed = True
+
         if self._task is not None:
             self._task.cancel()
+
             with contextlib.suppress(asyncio.CancelledError):
                 await self._task
+
         while self._events.full():
             self._events.get_nowait()
         self._events.put_nowait(None)
@@ -102,6 +109,7 @@ class CoinbaseFeed:
                 self._changed.clear()
                 await self._changed.wait()
                 continue
+
             try:
                 async with connect(
                     self._url,
@@ -126,14 +134,17 @@ class CoinbaseFeed:
         await ws.send(subscription_message(subscribed))
         self._emit(FeedStatus(FeedState.LIVE))
         last_sync = loop.time()
+
         while True:
             # Coalesce subscription changes so viewer churn cannot flood the upstream.
             if self._changed.is_set() and loop.time() - last_sync >= self._sync_interval_secs:
                 self._changed.clear()
                 last_sync = loop.time()
                 subscribed = await self._sync(ws, subscribed)
+
                 if not subscribed:
                     return
+
             try:
                 async with asyncio.timeout(self._stale_after_secs):
                     raw = await ws.recv()
@@ -148,8 +159,10 @@ class CoinbaseFeed:
         wanted = self._wanted
         removed = subscribed - wanted
         added = wanted - subscribed
+
         if removed and wanted:
             await ws.send(subscription_message(removed, subscribe=False))
+
         if added:
             await ws.send(subscription_message(added))
         return wanted
@@ -161,20 +174,24 @@ class CoinbaseFeed:
             logger.warning("Coinbase feed sent non-JSON message")
             return
         reason = error_reason(payload)
+
         if reason is not None:
             logger.warning("Coinbase feed error: %r", reason[:MAX_LOGGED_REASON])
             return
         event = parse_message(payload)
+
         if event is not None:
             self._emit(event)
 
     def _emit(self, event: FeedEvent) -> None:
         if isinstance(event, FeedStatus) and self._events.full():
             self._events.get_nowait()  # link state must never be lost; drop the oldest event
+
         try:
             self._events.put_nowait(event)
         except asyncio.QueueFull:
             self._dropped += 1
+
             if self._dropped % DROP_LOG_EVERY == 1:
                 logger.warning("feed consumer is slow; %d events dropped so far", self._dropped)
 

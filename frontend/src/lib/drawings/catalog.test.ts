@@ -10,10 +10,10 @@ import {
 } from "@/lib/drawings/catalog";
 
 describe("Group 1 tool catalog", () => {
-  it("defines Slots 1 through 7 with all 93 unique tools (6 cursors + 87 drawable tools)", () => {
-    expect(GROUP_1_SLOTS).toHaveLength(7);
-    expect(allGroup1Tools()).toHaveLength(93);
-    expect(allDrawableTools()).toHaveLength(87);
+  it("defines 6 core slots with 30 unique tools (4 cursors + 26 drawable tools)", () => {
+    expect(GROUP_1_SLOTS).toHaveLength(6);
+    expect(allGroup1Tools()).toHaveLength(30);
+    expect(allDrawableTools()).toHaveLength(26);
   });
 
   it("identifies cursor vs drawable tools without colliding on arrow", () => {

@@ -28,9 +28,8 @@ const DEFAULT_LAST_USED: Record<ToolSlotId, AnyRailToolId> = {
   cursors: "cursor_cross",
   trend: "trendline",
   fib_gann: "fib_retracement",
-  patterns: "xabcd_pattern",
   forecast_measure: "long_position",
-  shapes: "brush",
+  shapes: "rectangle",
   annotations: "text",
 };
 

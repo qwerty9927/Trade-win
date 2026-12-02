@@ -20,6 +20,7 @@ async def health(
     database_health: _DatabaseHealthDep,
 ) -> ApiResponse[HealthStatus] | JSONResponse:
     """Report application and database reachability."""
+
     if await database_health.ping():
         return ApiResponse.ok(HealthStatus(status="ok", database="up"))
 

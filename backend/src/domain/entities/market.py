@@ -98,8 +98,10 @@ class MarketStats:
 
     def change_percent(self) -> Decimal:
         """Percent change over 24h rounded to 2 dp; zero when opening price is zero."""
+
         if self.open.is_zero():
             return Decimal("0")
+
         with localcontext() as ctx:
             ctx.prec = PERCENT_CALC_PRECISION
             ratio = (self.change() / self.open) * Decimal("100")

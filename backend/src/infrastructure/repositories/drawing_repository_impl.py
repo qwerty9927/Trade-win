@@ -5,7 +5,7 @@ from datetime import datetime
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from pymongo import ASCENDING, DESCENDING, ReturnDocument
+from pymongo import DESCENDING, ReturnDocument
 from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import PyMongoError
@@ -42,15 +42,6 @@ class MongoDrawingRepository:
     def __init__(self, db: AsyncDatabase[dict[str, object]]) -> None:
         self._collection: AsyncCollection[dict[str, object]] = db.get_collection(DRAWING_COLLECTION)
 
-    async def ensure_indexes(self) -> None:
-        """Create query indexes for listing drawings by product newest first."""
-        try:
-            await self._collection.create_index(
-                [("product_id", ASCENDING), ("created_at", DESCENDING), ("_id", DESCENDING)]
-            )
-        except PyMongoError as exc:
-            raise DatabaseError(f"database error: {exc}") from exc
-
     async def list_for_product(
         self,
         product_id: ProductId,
@@ -60,6 +51,7 @@ class MongoDrawingRepository:
     ) -> tuple[list[Drawing], int]:
         """Return a page of drawings for `product_id` ordered newest first."""
         query = _build_list_query(product_id, interval)
+
         try:
             cursor = (
                 self._collection.find(query)
@@ -76,10 +68,12 @@ class MongoDrawingRepository:
     async def get(self, drawing_id: str) -> Drawing | None:
         """Return matching drawing, or None for unknown or invalid ObjectId strings."""
         oid = _parse_object_id(drawing_id)
+
         if oid is None:
             return None
+
         try:
-            doc = await self._collection.find_one({"_id": oid})
+            doc = await self._collection.find_one(_by_id(oid))
         except PyMongoError as exc:
             raise DatabaseError(f"database error: {exc}") from exc
         return _to_drawing(doc) if doc is not None else None
@@ -102,6 +96,7 @@ class MongoDrawingRepository:
             "created_at": timestamp,
             "updated_at": timestamp,
         }
+
         try:
             await self._collection.insert_one(document)
         except PyMongoError as exc:
@@ -124,12 +119,14 @@ class MongoDrawingRepository:
     async def update(self, drawing_id: str, changes: DrawingChanges) -> Drawing | None:
         """Apply `$set` updates and return the updated drawing, or None if missing."""
         oid = _parse_object_id(drawing_id)
+
         if oid is None:
             return None
         fields = _build_set_fields(changes)
+
         try:
             doc = await self._collection.find_one_and_update(
-                {"_id": oid},
+                _by_id(oid),
                 {"$set": fields},
                 return_document=ReturnDocument.AFTER,
             )
@@ -140,8 +137,10 @@ class MongoDrawingRepository:
     async def delete(self, drawing_id: str) -> bool:
         """Delete one drawing by id; invalid ObjectIds return False."""
         oid = _parse_object_id(drawing_id)
+
         if oid is None:
             return False
+
         try:
             result = await self._collection.delete_one({"_id": oid})
         except PyMongoError as exc:
@@ -150,6 +149,7 @@ class MongoDrawingRepository:
 
     async def delete_for_product(self, product_id: ProductId) -> int:
         """Delete every drawing for `product_id` and return the removed count."""
+
         try:
             result = await self._collection.delete_many({"product_id": product_id.value})
         except PyMongoError as exc:
@@ -158,12 +158,20 @@ class MongoDrawingRepository:
 
 
 def _build_list_query(product_id: ProductId, interval: Interval | None) -> dict[str, object]:
+    query: dict[str, object] = {"product_id": product_id.value, "tool": _supported_tools()}
+
     if interval is None:
-        return {"product_id": product_id.value}
-    return {
-        "product_id": product_id.value,
-        "$or": [{"interval": None}, {"interval": interval.value}],
-    }
+        return query
+    return {**query, "$or": [{"interval": None}, {"interval": interval.value}]}
+
+
+def _by_id(oid: ObjectId) -> dict[str, object]:
+    return {"_id": oid, "tool": _supported_tools()}
+
+
+def _supported_tools() -> dict[str, object]:
+    """Match only tools the app still supports, so drawings of removed tools are skipped."""
+    return {"$in": [tool.value for tool in DrawingTool]}
 
 
 def _parse_object_id(raw_id: str) -> ObjectId | None:
@@ -192,18 +200,23 @@ def _style_to_doc(style: DrawingStyle) -> dict[str, object]:
 
 def _build_set_fields(changes: DrawingChanges) -> dict[str, object]:
     fields: dict[str, object] = {"updated_at": now_utc_ms()}
+
     if changes.anchors is not None:
         fields["anchors"] = [
             _anchor_to_doc(anchor, idx) for idx, anchor in enumerate(changes.anchors)
         ]
+
     if changes.style is not None:
         fields["style"] = _style_to_doc(changes.style)
+
     if changes.clear_label:
         fields["label"] = None
     elif changes.label is not None:
         fields["label"] = changes.label
+
     if changes.locked is not None:
         fields["locked"] = changes.locked
+
     if changes.visible is not None:
         fields["visible"] = changes.visible
     return fields
@@ -224,14 +237,19 @@ def _to_drawing(doc: Mapping[str, object]) -> Drawing:
 
     if not isinstance(raw_id, ObjectId | str) or not isinstance(raw_product, str):
         raise DatabaseError("corrupt drawing document: missing valid _id or product_id")
+
     if not isinstance(raw_tool, str):
         raise DatabaseError("corrupt drawing document: missing valid tool")
+
     if not isinstance(raw_locked, bool) or not isinstance(raw_visible, bool):
         raise DatabaseError("corrupt drawing document: invalid boolean flags")
+
     if not isinstance(raw_created, datetime) or not isinstance(raw_updated, datetime):
         raise DatabaseError("corrupt drawing document: invalid timestamps")
+
     if raw_interval is not None and not isinstance(raw_interval, str):
         raise DatabaseError("corrupt drawing document: invalid interval")
+
     if raw_label is not None and not isinstance(raw_label, str):
         raise DatabaseError("corrupt drawing document: invalid label")
 
@@ -266,10 +284,12 @@ def _parse_anchors(raw_anchors: object) -> list[DrawingAnchor]:
     ):
         raise DatabaseError("corrupt drawing document: invalid anchors list")
     anchors: list[DrawingAnchor] = []
+
     for idx, item in enumerate(raw_anchors):
         if not isinstance(item, Mapping):
             raise DatabaseError("corrupt drawing document: anchor entry must be a mapping")
         raw_time = item.get("time")
+
         if not isinstance(raw_time, int) or isinstance(raw_time, bool):
             raise DatabaseError("corrupt drawing document: anchor time must be an integer")
         price = from_decimal128(item.get("price"), f"anchors[{idx}].price")
@@ -288,10 +308,13 @@ def _parse_style(raw_style: object) -> DrawingStyle:
 
     if not isinstance(raw_color, str) or not isinstance(raw_line_style, str):
         raise DatabaseError("corrupt drawing document: invalid style strings")
+
     if not isinstance(raw_width, int) or isinstance(raw_width, bool):
         raise DatabaseError("corrupt drawing document: invalid style line_width")
+
     if raw_fill_color is not None and not isinstance(raw_fill_color, str):
         raise DatabaseError("corrupt drawing document: invalid style fill_color")
+
     if raw_fill_opacity is not None and (
         not isinstance(raw_fill_opacity, int | float) or isinstance(raw_fill_opacity, bool)
     ):

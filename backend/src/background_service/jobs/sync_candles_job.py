@@ -16,6 +16,7 @@ class SyncCandlesJob:
 
     async def run(self) -> None:
         """Run one candle sync pass, logging failures so future ticks keep firing."""
+
         try:
             products = await self._collector.run_once()
         except AppError as exc:

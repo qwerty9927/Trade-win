@@ -55,6 +55,7 @@ class MarketListQuery(BaseModel):
             if text is not None and len(text) > MAX_SEARCH_LEN
             else None
         )
+
         if quote_err is not None or text_err is not None:
             raise join_validation_errors([quote_err, text_err])
         return MarketQuery(quote=quote, text=text)
@@ -72,6 +73,7 @@ class CandleQuery(BaseModel):
         """Validate interval and optional RFC 3339 `end` timestamp."""
         interval_val, interval_err = _parse_interval(strip_to_none(self.interval))
         end_val, end_err = _parse_end(strip_to_none(self.end))
+
         if interval_err is not None or end_err is not None or interval_val is None:
             raise join_validation_errors([interval_err, end_err])
         return CandleRequest(interval=interval_val, end=end_val)
@@ -182,6 +184,7 @@ def parse_product_id(raw: str) -> ProductId:
 def _parse_interval(raw: str | None) -> tuple[Interval | None, str | None]:
     if raw is None:
         return (Interval.default(), None)
+
     try:
         return (Interval.parse(raw), None)
     except ValidationError as exc:
@@ -191,15 +194,19 @@ def _parse_interval(raw: str | None) -> tuple[Interval | None, str | None]:
 def _parse_end(raw: str | None) -> tuple[datetime | None, str | None]:
     if raw is None:
         return (None, None)
+
     if not _RFC3339_RE.match(raw):
         return (None, "end: must be an RFC 3339 timestamp")
+
     try:
         parsed = datetime.fromisoformat(raw)
+
         if parsed.tzinfo is None:
             return (None, "end: must be an RFC 3339 timestamp")
         utc_value = parsed.astimezone(UTC)
     except (ValueError, OverflowError):
         return (None, "end: must be an RFC 3339 timestamp")
+
     if utc_value < _MIN_CANDLE_END or utc_value > _MAX_CANDLE_END:
         return (None, "end: must be an RFC 3339 timestamp")
     return (utc_value, None)

@@ -27,11 +27,6 @@ class _FakeCoinbase:
         self.connections = 0
         self.frames: list[dict[str, object]] = []
 
-    async def __call__(self, ws: ServerConnection) -> None:
-        self.connections += 1
-        if self.handler is not None:
-            await self.handler(ws, self.connections)
-
     async def record(self, ws: ServerConnection) -> None:
         self.frames.append(json.loads(await ws.recv()))
 
@@ -46,22 +41,10 @@ class _FakeCoinbase:
             except TimeoutError:
                 await ws.send(load_fixture_text("ws_heartbeat.json"))
 
-
-@asynccontextmanager
-async def _server(fake: _FakeCoinbase) -> AsyncIterator[str]:
-    async with serve(fake, "127.0.0.1", 0) as server:
-        port = next(iter(server.sockets)).getsockname()[1]
-        yield f"ws://127.0.0.1:{port}"
-
-
-async def _collect(feed: CoinbaseFeed, count: int) -> list[FeedEvent]:
-    events: list[FeedEvent] = []
-    async with asyncio.timeout(5):
-        async for event in feed.events():
-            events.append(event)
-            if len(events) == count:
-                break
-    return events
+    async def __call__(self, ws: ServerConnection) -> None:
+        self.connections += 1
+        if self.handler is not None:
+            await self.handler(ws, self.connections)
 
 
 async def test_subscribes_goes_live_and_forwards_trades() -> None:
@@ -164,3 +147,22 @@ async def test_no_connection_until_a_market_is_wanted_and_close_ends_events() ->
 
     assert fake.connections == 0
     assert remaining == []
+
+
+@asynccontextmanager
+async def _server(fake: _FakeCoinbase) -> AsyncIterator[str]:
+    async with serve(fake, "127.0.0.1", 0) as server:
+        port = next(iter(server.sockets)).getsockname()[1]
+        yield f"ws://127.0.0.1:{port}"
+
+
+async def _collect(feed: CoinbaseFeed, count: int) -> list[FeedEvent]:
+    events: list[FeedEvent] = []
+
+    async with asyncio.timeout(5):
+        async for event in feed.events():
+            events.append(event)
+            if len(events) == count:
+                break
+
+    return events

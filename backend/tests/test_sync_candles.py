@@ -17,24 +17,6 @@ NOW = datetime(2026, 11, 29, 12, 30, 45, tzinfo=UTC)
 NOW_MINUTE = datetime(2026, 11, 29, 12, 30, tzinfo=UTC)
 
 
-def _sync(
-    provider: ScriptedCandleProvider,
-    candles: InMemoryCandleRepository,
-    state: InMemoryCollectorState,
-    *,
-    max_windows: int = 12,
-) -> SyncCandles:
-    return SyncCandles(
-        provider,
-        candles,
-        state,
-        overlap=timedelta(minutes=10),
-        lookback=timedelta(days=7),
-        request_pause_secs=0.0,
-        max_windows_per_run=max_windows,
-    )
-
-
 async def test_new_market_stores_one_window_and_records_the_resume_point() -> None:
     provider, candles, state = (
         ScriptedCandleProvider(),
@@ -179,3 +161,21 @@ async def test_candles_outside_the_requested_window_are_dropped() -> None:
 
     assert result.stored == 2
     assert all(time <= NOW_MINUTE for _, _, time in candles.rows)
+
+
+def _sync(
+    provider: ScriptedCandleProvider,
+    candles: InMemoryCandleRepository,
+    state: InMemoryCollectorState,
+    *,
+    max_windows: int = 12,
+) -> SyncCandles:
+    return SyncCandles(
+        provider,
+        candles,
+        state,
+        overlap=timedelta(minutes=10),
+        lookback=timedelta(days=7),
+        request_pause_secs=0.0,
+        max_windows_per_run=max_windows,
+    )

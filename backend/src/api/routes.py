@@ -30,6 +30,7 @@ def create_app(
 ) -> FastAPI:
     """Build the FastAPI application. Pure when `state` is supplied so tests need no I/O."""
     app = FastAPI(title="Trade-win API", version="0.1.0", lifespan=lifespan)
+
     if state is not None:
         app.state.container = state
     # The live WebSocket checks `Origin` itself: CORS does not cover WebSocket handshakes.

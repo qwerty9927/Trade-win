@@ -188,6 +188,7 @@ class Settings(BaseModel):
     @classmethod
     def _validate_coinbase_url(cls, value: str) -> str:
         parts = urlsplit(value)
+
         if (
             parts.scheme not in ("http", "https")
             or not parts.hostname
@@ -201,6 +202,7 @@ class Settings(BaseModel):
     @classmethod
     def _validate_coinbase_ws_url(cls, value: str) -> str:
         parts = urlsplit(value)
+
         if (
             parts.scheme not in ("ws", "wss")
             or not parts.hostname
@@ -208,6 +210,7 @@ class Settings(BaseModel):
             or parts.password is not None
         ):
             raise ValueError("COINBASE_WS_URL must be a valid ws(s) URL without credentials")
+
         if parts.scheme == "ws" and parts.hostname not in _LOCAL_HOSTS:
             raise ValueError("COINBASE_WS_URL must use wss:// unless it points at localhost")
         return value
@@ -216,10 +219,12 @@ class Settings(BaseModel):
 def validate_cors_origins(origins: Sequence[str]) -> list[str]:
     """Validate that every CORS origin is an explicit http(s) origin without `*` or `null`."""
     origin_list = list(origins)
+
     for origin in origin_list:
         if "*" in origin or origin.lower() == "null":
             raise ValueError('CORS_ORIGINS must list explicit origins, not "*" or "null"')
         parts = urlsplit(origin)
+
         if (
             parts.scheme not in ("http", "https")
             or not parts.hostname
@@ -235,6 +240,7 @@ def validate_cors_origins(origins: Sequence[str]) -> list[str]:
 
 def _require_value(lookup: Callable[[str], str | None], key: str) -> str:
     cleaned = strip_to_none(lookup(key))
+
     if cleaned is None:
         raise ValueError(f"{key} environment variable is required")
     return cleaned
@@ -245,6 +251,7 @@ def _parse_positive_int(raw: str, key: str) -> int:
         parsed = int(raw)
     except ValueError as exc:
         raise ValueError(f"{key} must be a positive integer") from exc
+
     if parsed <= 0:
         raise ValueError(f"{key} must be > 0")
     return parsed
@@ -252,8 +259,10 @@ def _parse_positive_int(raw: str, key: str) -> int:
 
 def _parse_flag(raw: str, key: str) -> bool:
     lowered = raw.lower()
+
     if lowered in _TRUE_FLAGS:
         return True
+
     if lowered in _FALSE_FLAGS:
         return False
     raise ValueError(f"{key} must be true or false")
@@ -266,13 +275,16 @@ def _parse_bind_addr(raw: str) -> tuple[str, int]:
         if raw.count(":") != 1:
             raise ValueError("BIND_ADDR must be host:port, e.g. 127.0.0.1:8000")
         host_part, sep, port_str = raw.partition(":")
+
     if not sep or not host_part:
         raise ValueError("BIND_ADDR must be host:port, e.g. 127.0.0.1:8000")
+
     try:
         ipaddress.ip_address(host_part)
         port = int(port_str)
     except ValueError as exc:
         raise ValueError("BIND_ADDR must be host:port, e.g. 127.0.0.1:8000") from exc
+
     if not (0 <= port <= MAX_PORT):
         raise ValueError(f"BIND_ADDR port must be between 0 and {MAX_PORT}")
     return host_part, port
@@ -283,6 +295,7 @@ def _parse_cors_origins(raw: str) -> list[str]:
         parsed: object = json.loads(raw)
     except json.JSONDecodeError as exc:
         raise ValueError("CORS_ORIGINS must be a JSON array of strings") from exc
+
     if not isinstance(parsed, list) or not all(isinstance(item, str) for item in parsed):
         raise ValueError("CORS_ORIGINS must be a JSON array of strings")
     return validate_cors_origins(parsed)

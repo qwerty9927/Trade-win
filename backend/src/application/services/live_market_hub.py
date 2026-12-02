@@ -58,6 +58,7 @@ class Subscription:
 
     def offer(self, event: FeedEvent) -> None:
         """Enqueue without blocking; a full queue drops the event and marks the viewer lagged."""
+
         try:
             self._queue.put_nowait(event)
         except asyncio.QueueFull:
@@ -95,8 +96,10 @@ class LiveMarketHub:
 
     def check_capacity(self, client: str) -> None:
         """Raise CapacityError when the global or per-client viewer limit is reached."""
+
         if self.viewer_count() >= self._max_viewers:
             raise CapacityError(f"live viewer limit of {self._max_viewers} reached")
+
         if self._clients.get(client, 0) >= self._max_per_client:
             raise CapacityError(f"per-client live viewer limit of {self._max_per_client} reached")
 
@@ -117,6 +120,7 @@ class LiveMarketHub:
         }
         self._clients = {**self._clients, client: self._clients.get(client, 0) + 1}
         self._sync_feed()
+
         try:
             yield subscription
         finally:
@@ -132,8 +136,10 @@ class LiveMarketHub:
 
     async def aclose(self) -> None:
         """Stop routing events. The feed itself is closed by its owner."""
+
         if self._dispatcher is not None:
             self._dispatcher.cancel()
+
             with contextlib.suppress(asyncio.CancelledError):
                 await self._dispatcher
 
@@ -153,6 +159,7 @@ class LiveMarketHub:
             **{key: n for key, n in self._clients.items() if key != subscription.client},
             **({subscription.client: left} if left > 0 else {}),
         }
+
         if not remaining:
             self._lingering = {**self._lingering, product_id: time.monotonic() + self._linger_secs}
             asyncio.get_running_loop().call_later(self._linger_secs, self._sync_feed)
@@ -167,6 +174,7 @@ class LiveMarketHub:
         }
         wanted = frozenset(self._viewers) | frozenset(self._lingering)
         self._tickers = {key: value for key, value in self._tickers.items() if key in wanted}
+
         if not wanted:
             self._state = FeedState.CONNECTING
         self._feed.set_products(wanted)

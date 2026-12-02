@@ -45,10 +45,12 @@ class UnhandledErrorMiddleware:
             return
 
         tracker = _ResponseStartTracker(send)
+
         try:
             await self._app(scope, receive, tracker)
         except Exception:
             logger.exception("unhandled server error")
+
             if tracker.started:
                 raise
             response = _fail_response(
@@ -133,12 +135,14 @@ def _format_validation_errors(
     strip_source_prefix: bool,
 ) -> str:
     parts: list[str] = []
+
     for err in errors:
         if not isinstance(err, Mapping):
             parts.append(str(err))
             continue
         loc = err.get("loc", ())
         loc_items = list(loc) if isinstance(loc, Sequence) else []
+
         if strip_source_prefix and loc_items and loc_items[0] in _FASTAPI_LOC_SOURCES:
             loc_items = loc_items[1:]
         field = ".".join(str(item) for item in loc_items)

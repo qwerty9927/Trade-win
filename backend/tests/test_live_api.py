@@ -16,20 +16,6 @@ ORIGIN = {"origin": "http://localhost:3000"}
 BTC = ProductId.parse("BTC-USD")
 
 
-def _url(product_id: str = "BTC-USD") -> str:
-    return f"{API}/ws/markets/{product_id}"
-
-
-def _close_code(app_kwargs: dict[str, object], url: str, headers: dict[str, str]) -> int:
-    client = TestClient(build_test_app(**app_kwargs))  # type: ignore[arg-type]
-    with (
-        pytest.raises(WebSocketDisconnect) as closed,
-        client.websocket_connect(url, headers=headers) as ws,
-    ):
-        ws.receive_text()  # rejections accept then close, so the code reaches the client
-    return closed.value.code
-
-
 def test_streams_snapshot_status_and_trades() -> None:
     trade = Trade(
         BTC,
@@ -90,3 +76,19 @@ def test_viewer_limit_closes_with_try_again_later() -> None:
             second.receive_text()
 
     assert closed.value.code == 1013
+
+
+def _url(product_id: str = "BTC-USD") -> str:
+    return f"{API}/ws/markets/{product_id}"
+
+
+def _close_code(app_kwargs: dict[str, object], url: str, headers: dict[str, str]) -> int:
+    client = TestClient(build_test_app(**app_kwargs))  # type: ignore[arg-type]
+
+    with (
+        pytest.raises(WebSocketDisconnect) as closed,
+        client.websocket_connect(url, headers=headers) as ws,
+    ):
+        ws.receive_text()  # rejections accept then close, so the code reaches the client
+
+    return closed.value.code

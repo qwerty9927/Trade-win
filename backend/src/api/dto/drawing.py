@@ -47,10 +47,13 @@ class DrawingAnchorPayload(BaseModel):
     def to_domain(self, index: int) -> tuple[DrawingAnchor | None, str | None]:
         """Validate anchor time and finite non-negative price."""
         errors: list[str] = []
+
         if self.time < 0:
             errors.append(f"anchors.{index}.time: must be >= 0")
+
         if not self.price.is_finite() or self.price < 0:
             errors.append(f"anchors.{index}.price: must be a finite non-negative decimal")
+
         if errors:
             return (None, "; ".join(errors))
         return (DrawingAnchor(time=int(self.time), price=self.price), None)
@@ -80,6 +83,7 @@ class DrawingStylePayload(BaseModel):
         opacity_val, opacity_err = _parse_opacity(self.fill_opacity)
 
         errors = [color_err, width_err, style_err, fill_err, opacity_err]
+
         if any(err is not None for err in errors):
             return (None, "; ".join(err for err in errors if err is not None))
         assert color_val is not None and width_val is not None and style_val is not None
@@ -119,6 +123,7 @@ class DrawingCreate(BaseModel):
         label_val, label_err = _parse_label(self.label)
 
         errors = [product_err, interval_err, tool_err, anchors_err, style_err, label_err]
+
         if (
             product_val is not None
             and tool_val is not None
@@ -155,22 +160,26 @@ class DrawingUpdate(BaseModel):
         """Validate present fields and convert into `DrawingChanges`."""
         anchors_val: list[DrawingAnchor] | None = None
         anchors_err: str | None = None
+
         if self.anchors is not None:
             anchors_val, anchors_err = _parse_anchors(self.anchors)
 
         style_val: DrawingStyle | None = None
         style_err: str | None = None
+
         if self.style is not None:
             style_val, style_err = self.style.to_domain()
 
         label_val: str | None = None
         label_err: str | None = None
         clear_label = self.clear_label
+
         if "label" in self.model_fields_set:
             if self.label is None:
                 clear_label = True
             else:
                 label_val, label_err = _parse_label(self.label)
+
                 if label_err is None and label_val is None:
                     clear_label = True
 
@@ -205,6 +214,7 @@ class DrawingListQuery(BaseModel):
         page = 1 if self.page is None else self.page
         limit = DEFAULT_DRAWING_PAGE_LIMIT if self.limit is None else self.limit
         page_err: str | None = None
+
         if page < 1:
             page_err = "page: must be >= 1"
         elif page > MAX_PAGE:
@@ -313,8 +323,10 @@ def _parse_product(raw: str) -> tuple[ProductId | None, str | None]:
 
 def _parse_optional_interval(raw: str | None) -> tuple[Interval | None, str | None]:
     trimmed = strip_to_none(raw)
+
     if trimmed is None:
         return (None, None)
+
     try:
         return (Interval.parse(trimmed), None)
     except ValidationError as exc:
@@ -339,12 +351,15 @@ def _parse_anchors(
         )
     parsed: list[DrawingAnchor] = []
     errors: list[str] = []
+
     for idx, entry in enumerate(raw_anchors):
         anchor, err = entry.to_domain(idx)
+
         if err is not None:
             errors.append(err)
         elif anchor is not None:
             parsed.append(anchor)
+
     if errors:
         return (None, "; ".join(errors))
     return (parsed, None)

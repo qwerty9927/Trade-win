@@ -28,10 +28,12 @@ class MongoCandleRepository:
         self, product: ProductId, interval: Interval, candles: Sequence[Candle]
     ) -> None:
         """Insert or replace each candle in one unordered bulk write."""
+
         if not candles:
             return
         updated_at = now_utc_ms()
         operations: list[ReplaceOne[dict[str, object]]] = []
+
         for candle in candles:
             document = _to_document(product, interval, candle, updated_at)
             key = {
@@ -40,6 +42,7 @@ class MongoCandleRepository:
                 "time": document["time"],
             }
             operations.append(ReplaceOne(key, document, upsert=True))
+
         try:
             await self._collection.bulk_write(operations, ordered=False)
         except PyMongoError as exc:

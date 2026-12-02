@@ -37,6 +37,7 @@ WS_MAX_CLIENT_FRAME_BYTES = 4096
 
 def create_production_app(settings: Settings | None = None) -> FastAPI:
     """Create the FastAPI app configured with the production lifespan."""
+
     if settings is None:
         load_dotenv()
         resolved = Settings.from_env()
@@ -63,6 +64,7 @@ def run() -> None:
 @asynccontextmanager
 async def _app_lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
     settings: Settings = fastapi_app.state.settings
+
     async with AsyncExitStack() as stack:
         mongo_client = create_client(settings)
         stack.push_async_callback(mongo_client.close)

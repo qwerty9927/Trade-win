@@ -64,6 +64,7 @@ class MarketService:
 
     async def get(self, product_id: ProductId) -> Market:
         """Return a single tradable market or raise NotFoundError."""
+
         for market in await self._markets():
             if market.id == product_id:
                 return market
@@ -83,15 +84,19 @@ class MarketService:
         """Return rolling 24h statistics, cached per market for `STATS_TTL_SECS`."""
         await self.get(product_id)
         product_lock = await self._get_product_lock(product_id)
+
         async with product_lock:
             now = time.monotonic()
+
             async with self._stats_lock:
                 entry = self._stats_cache.get(product_id)
+
                 if entry is not None and entry.expires_at > now:
                     return entry.stats
 
             fresh = await self._provider.get_stats(product_id)
             now_after = time.monotonic()
+
             async with self._stats_lock:
                 self._stats_cache = {
                     key: value
@@ -107,6 +112,7 @@ class MarketService:
     async def _get_product_lock(self, product_id: ProductId) -> asyncio.Lock:
         async with self._stats_lock:
             lock = self._product_locks.get(product_id)
+
             if lock is None:
                 lock = asyncio.Lock()
                 self._product_locks[product_id] = lock
@@ -115,8 +121,10 @@ class MarketService:
     async def _markets(self) -> tuple[Market, ...]:
         async with self._list_lock:
             now = time.monotonic()
+
             if isinstance(self._list_state, _LoadedList) and now < self._list_state.refresh_at:
                 return self._list_state.markets
+
             if isinstance(self._list_state, _FailedList) and now < self._list_state.retry_at:
                 raise UpstreamError("market list unavailable; retrying shortly")
 

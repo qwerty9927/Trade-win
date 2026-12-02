@@ -29,6 +29,7 @@ class WatchlistCreate(BaseModel):
         """Validate all fields and convert into `NewWatchlist`."""
         name_value, name_err = _parse_name(self.name)
         symbols_value, symbols_err = _parse_symbols(self.symbols)
+
         if name_value is not None and symbols_value is not None:
             return NewWatchlist(name=name_value, symbols=symbols_value)
         raise join_validation_errors([name_err, symbols_err])
@@ -46,11 +47,13 @@ class WatchlistUpdate(BaseModel):
         """Validate present fields and convert into `WatchlistChanges`."""
         name_value: str | None = None
         name_err: str | None = None
+
         if self.name is not None:
             name_value, name_err = _parse_name(self.name)
 
         symbols_value: list[str] | None = None
         symbols_err: str | None = None
+
         if self.symbols is not None:
             symbols_value, symbols_err = _parse_symbols(self.symbols)
 
@@ -72,6 +75,7 @@ class PageQuery(BaseModel):
         page = 1 if self.page is None else self.page
         limit = DEFAULT_PAGE_SIZE if self.limit is None else self.limit
         page_err: str | None = None
+
         if page < 1:
             page_err = "page: must be >= 1"
         elif page > MAX_PAGE:
@@ -82,6 +86,7 @@ class PageQuery(BaseModel):
             if not (1 <= limit <= MAX_PAGE_SIZE)
             else None
         )
+
         if page_err is not None or limit_err is not None:
             raise join_validation_errors([page_err, limit_err])
         return Pagination(page=page, limit=limit)

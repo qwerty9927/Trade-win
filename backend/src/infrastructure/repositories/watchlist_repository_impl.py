@@ -28,6 +28,7 @@ class MongoWatchlistRepository:
 
     async def list_page(self, skip: int, limit: int) -> tuple[list[Watchlist], int]:
         """Return a page ordered newest first along with the total document count."""
+
         try:
             cursor = (
                 self._collection.find({})
@@ -44,8 +45,10 @@ class MongoWatchlistRepository:
     async def get(self, watchlist_id: str) -> Watchlist | None:
         """Return matching watchlist, or None for unknown or invalid ObjectId strings."""
         oid = _parse_object_id(watchlist_id)
+
         if oid is None:
             return None
+
         try:
             doc = await self._collection.find_one({"_id": oid})
         except PyMongoError as exc:
@@ -64,6 +67,7 @@ class MongoWatchlistRepository:
             "created_at": timestamp,
             "updated_at": timestamp,
         }
+
         try:
             await self._collection.insert_one(document)
         except DuplicateKeyError as exc:
@@ -82,9 +86,11 @@ class MongoWatchlistRepository:
     async def update(self, watchlist_id: str, changes: WatchlistChanges) -> Watchlist | None:
         """Apply `$set` updates and return the updated watchlist, or None if missing."""
         oid = _parse_object_id(watchlist_id)
+
         if oid is None:
             return None
         fields = _build_set_fields(changes)
+
         try:
             doc = await self._collection.find_one_and_update(
                 {"_id": oid},
@@ -100,8 +106,10 @@ class MongoWatchlistRepository:
     async def delete(self, watchlist_id: str) -> bool:
         """Delete one watchlist by id; invalid ObjectIds return False."""
         oid = _parse_object_id(watchlist_id)
+
         if oid is None:
             return False
+
         try:
             result = await self._collection.delete_one({"_id": oid})
         except PyMongoError as exc:
@@ -110,6 +118,7 @@ class MongoWatchlistRepository:
 
     async def distinct_symbols(self) -> list[str]:
         """Return every symbol in any watchlist, once each, sorted."""
+
         try:
             values = await self._collection.distinct("symbols")
         except PyMongoError as exc:
@@ -126,8 +135,10 @@ def _parse_object_id(raw_id: str) -> ObjectId | None:
 
 def _build_set_fields(changes: WatchlistChanges) -> dict[str, object]:
     fields: dict[str, object] = {"updated_at": now_utc_ms()}
+
     if changes.name is not None:
         fields["name"] = changes.name
+
     if changes.symbols is not None:
         fields["symbols"] = list(changes.symbols)
     return fields
@@ -139,10 +150,13 @@ def _to_watchlist(doc: Mapping[str, object]) -> Watchlist:
     raw_symbols = doc.get("symbols")
     raw_created = doc.get("created_at")
     raw_updated = doc.get("updated_at")
+
     if not isinstance(raw_id, ObjectId | str) or not isinstance(raw_name, str):
         raise DatabaseError("corrupt watchlist document: missing valid _id or name")
+
     if not isinstance(raw_created, datetime) or not isinstance(raw_updated, datetime):
         raise DatabaseError("corrupt watchlist document: invalid timestamps")
+
     if raw_symbols is None:
         symbols: list[str] = []
     elif isinstance(raw_symbols, list) and all(isinstance(item, str) for item in raw_symbols):

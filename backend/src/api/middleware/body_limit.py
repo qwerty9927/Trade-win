@@ -22,9 +22,11 @@ class _LimitedBodyReader:
 
     async def __call__(self) -> Message:
         message = await self._receive()
+
         if message["type"] == "http.request":
             body = message.get("body", b"")
             self._received += len(body)
+
             if self._received > self._max_bytes:
                 raise HTTPException(
                     status_code=int(HTTPStatus.REQUEST_ENTITY_TOO_LARGE),
@@ -46,6 +48,7 @@ class MaxBodySizeMiddleware:
             return
 
         content_length = _parse_content_length(scope)
+
         if content_length is _INVALID_CONTENT_LENGTH:
             await _send_error(
                 scope,
@@ -55,6 +58,7 @@ class MaxBodySizeMiddleware:
                 "Invalid Content-Length",
             )
             return
+
         if isinstance(content_length, int) and content_length > self._max_bytes:
             await _send_error(
                 scope,
@@ -73,16 +77,21 @@ def _parse_content_length(scope: Scope) -> int | object | None:
     values = [
         raw_value for key, raw_value in scope.get("headers", ()) if key.lower() == b"content-length"
     ]
+
     if not values:
         return None
+
     if len(values) > 1:
         return _INVALID_CONTENT_LENGTH
+
     try:
         decoded = values[0].decode("ascii")
     except UnicodeDecodeError:
         return _INVALID_CONTENT_LENGTH
+
     if not decoded or not decoded.isascii() or not decoded.isdigit():
         return _INVALID_CONTENT_LENGTH
+
     try:
         return int(decoded)
     except ValueError:

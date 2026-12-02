@@ -37,6 +37,7 @@ async def serve_worker(
     stop_event: asyncio.Event | None = None,
 ) -> None:
     """Start APScheduler with wired Mongo/Coinbase adapters until stopped."""
+
     if settings is None:
         load_dotenv()
         resolved = Settings.from_env()
@@ -44,11 +45,13 @@ async def serve_worker(
         resolved = settings
 
     configure_logging(resolved.log_level)
+
     if not resolved.collector_enabled:
         logger.info("Candle collector is disabled (COLLECTOR_ENABLED=false); worker exiting")
         return
 
     shutdown_event = asyncio.Event() if stop_event is None else stop_event
+
     if stop_event is None:
         _install_signal_handlers(shutdown_event)
 
@@ -82,12 +85,14 @@ async def serve_worker(
 
 def run() -> None:
     """Run the background worker process."""
+
     with suppress(KeyboardInterrupt):
         asyncio.run(serve_worker())
 
 
 def _install_signal_handlers(stop_event: asyncio.Event) -> None:
     loop = asyncio.get_running_loop()
+
     for sig in (signal.SIGINT, signal.SIGTERM):
         with suppress(NotImplementedError):
             loop.add_signal_handler(sig, stop_event.set)
