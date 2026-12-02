@@ -5,7 +5,7 @@ from datetime import datetime
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from pymongo import ASCENDING, DESCENDING, ReturnDocument
+from pymongo import DESCENDING, ReturnDocument
 from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import PyMongoError
@@ -41,16 +41,6 @@ class MongoDrawingRepository:
 
     def __init__(self, db: AsyncDatabase[dict[str, object]]) -> None:
         self._collection: AsyncCollection[dict[str, object]] = db.get_collection(DRAWING_COLLECTION)
-
-    async def ensure_indexes(self) -> None:
-        """Create query indexes for listing drawings by product newest first."""
-
-        try:
-            await self._collection.create_index(
-                [("product_id", ASCENDING), ("created_at", DESCENDING), ("_id", DESCENDING)]
-            )
-        except PyMongoError as exc:
-            raise DatabaseError(f"database error: {exc}") from exc
 
     async def list_for_product(
         self,
