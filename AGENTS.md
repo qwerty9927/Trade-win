@@ -20,6 +20,13 @@ Python backend (`backend/`, FastAPI + Pydantic + PyMongo) + Next.js frontend (`f
 - Frontend: Next.js 16 with `cacheComponents` on. Read `frontend/AGENTS.md` and `node_modules/next/dist/docs/` before changing Next APIs. Wrap uncached fetches in `<Suspense>`.
 - The backend URL for the frontend is the server-only `API_URL` (`src/lib/config.ts`). The API contract is unchanged across backend implementations.
 
+## Git & Commit Rules
+
+- Create a dedicated branch for new features or fixes instead of committing directly to `main`.
+- Use Conventional Commits matching repo history (`type(scope): subject`, imperative mood, no trailing period), e.g., `feat(backend): ...`, `feat(frontend): ...`, `fix(frontend): ...`, `chore(frontend): ...`.
+- Always separate `backend/` and `frontend/` changes into distinct commits; keep tooling/dependency/docs changes in their own commits separate from feature or fix code.
+- Run relevant backend (`ruff check`, `ruff format --check`, `mypy`, `pytest`) and frontend (`pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`) checks before committing.
+
 ## Python File Structure & Coding Order
 
 ### File Structure
