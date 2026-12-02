@@ -10,11 +10,13 @@ before running the service against a fresh database:
 | `watchlists` | `{ created_at: -1, _id: -1 }` | Deterministic newest-first pagination |
 | `candles` | `{ product_id: 1, interval: 1, time: 1 }`, unique | One stored candle per pair, interval and bucket; re-syncs replace it |
 | `collector_state` | `_id` = product id (default index) | Last stored minute per pair, so the collector resumes after downtime |
+| `drawings` | `{ product_id: 1, created_at: -1, _id: -1 }` | Lists a pair's drawings newest first |
 
 ```js
 db.watchlists.createIndex({ name: 1 }, { unique: true });
 db.watchlists.createIndex({ created_at: -1, _id: -1 });
 db.candles.createIndex({ product_id: 1, interval: 1, time: 1 }, { unique: true });
+db.drawings.createIndex({ product_id: 1, created_at: -1, _id: -1 });
 ```
 
 Document shapes:
