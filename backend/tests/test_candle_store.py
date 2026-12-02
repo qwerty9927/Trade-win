@@ -29,17 +29,6 @@ BTC = ProductId.parse("BTC-USD")
 T0 = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
 
 
-def _candle(minute: int, close: str) -> Candle:
-    return Candle(
-        time=T0 + timedelta(minutes=minute),
-        open=Decimal("59162.9"),
-        high=Decimal("59200"),
-        low=Decimal("59100.01"),
-        close=Decimal(close),
-        volume=Decimal("0.00000004"),
-    )
-
-
 async def test_upsert_replaces_by_market_interval_and_minute() -> None:
     async with mongo_test_database() as db:
         repo = MongoCandleRepository(db)
@@ -77,3 +66,14 @@ async def test_distinct_symbols_across_watchlists() -> None:
         await repo.create(NewWatchlist(name="C", symbols=[]))
 
         assert await repo.distinct_symbols() == ["BTC-USD", "ETH-USD"]
+
+
+def _candle(minute: int, close: str) -> Candle:
+    return Candle(
+        time=T0 + timedelta(minutes=minute),
+        open=Decimal("59162.9"),
+        high=Decimal("59200"),
+        low=Decimal("59100.01"),
+        close=Decimal(close),
+        volume=Decimal("0.00000004"),
+    )

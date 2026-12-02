@@ -43,33 +43,6 @@ class _FakeCoinbaseClient(ScriptedCandleProvider):
         self.closed = True
 
 
-def _make_collector() -> tuple[
-    CandleCollector,
-    InMemoryWatchlistRepository,
-    InMemoryCollectorState,
-]:
-    provider = ScriptedCandleProvider()
-    candles = InMemoryCandleRepository()
-    state = InMemoryCollectorState()
-    watchlists = InMemoryWatchlistRepository()
-    sync = SyncCandles(
-        provider,
-        candles,
-        state,
-        overlap=timedelta(minutes=10),
-        lookback=timedelta(days=7),
-        request_pause_secs=0.0,
-    )
-    collector = CandleCollector(
-        sync,
-        MarketService(provider, ttl_secs=60.0),
-        watchlists,
-        max_products=50,
-        clock=lambda: NOW,
-    )
-    return collector, watchlists, state
-
-
 async def test_sync_candles_job_isolates_app_and_unexpected_errors() -> None:
     collector, watchlists, _ = _make_collector()
     calls = 0
@@ -188,3 +161,30 @@ async def test_serve_worker_wires_scheduler_and_closes_clients(
     assert fake_candles.rows
     assert fake_coinbase.closed is True
     assert fake_mongo.closed is True
+
+
+def _make_collector() -> tuple[
+    CandleCollector,
+    InMemoryWatchlistRepository,
+    InMemoryCollectorState,
+]:
+    provider = ScriptedCandleProvider()
+    candles = InMemoryCandleRepository()
+    state = InMemoryCollectorState()
+    watchlists = InMemoryWatchlistRepository()
+    sync = SyncCandles(
+        provider,
+        candles,
+        state,
+        overlap=timedelta(minutes=10),
+        lookback=timedelta(days=7),
+        request_pause_secs=0.0,
+    )
+    collector = CandleCollector(
+        sync,
+        MarketService(provider, ttl_secs=60.0),
+        watchlists,
+        max_products=50,
+        clock=lambda: NOW,
+    )
+    return collector, watchlists, state

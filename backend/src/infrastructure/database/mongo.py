@@ -21,6 +21,7 @@ class MongoHealth:
 
     async def ping(self) -> bool:
         """Run a lightweight ping command, returning False on driver error."""
+
         try:
             await self._db.command("ping")
         except PyMongoError as exc:

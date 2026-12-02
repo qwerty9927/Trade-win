@@ -16,6 +16,7 @@ class WatchlistName:
     def parse(cls, raw: str) -> "WatchlistName":
         """Trim and validate a watchlist name without non-printable characters."""
         name = raw.strip()
+
         if 1 <= len(name) <= MAX_NAME_LEN and not _has_control_chars(name):
             return cls(name)
         raise ValidationError(f"name: must be 1-{MAX_NAME_LEN} characters")

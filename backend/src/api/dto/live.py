@@ -10,6 +10,8 @@ from application.ports.market_feed import FeedEvent, FeedState, FeedStatus, Tick
 from domain.entities.market import Ticker
 from shared.helpers import format_decimal
 
+type LiveMessage = StatusMessage | LaggedMessage | TradeMessage | TickerMessage
+
 
 class StatusMessage(BaseModel):
     """Upstream link state: `connecting`, `live` or `reconnecting`."""
@@ -72,11 +74,9 @@ class TickerMessage(BaseModel):
         return format_decimal(value)
 
 
-type LiveMessage = StatusMessage | LaggedMessage | TradeMessage | TickerMessage
-
-
 def to_message(event: FeedEvent) -> LiveMessage:
     """Map a feed event to the message sent to browsers."""
+
     match event:
         case FeedStatus(state=state):
             return StatusMessage(state=state)

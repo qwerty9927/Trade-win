@@ -17,9 +17,11 @@ class Symbol:
     def parse(cls, raw: str) -> "Symbol | None":
         """Trim and uppercase; return None unless 1-32 chars of A-Z, 0-9, or `:._-`."""
         trimmed = raw.strip()
+
         if not trimmed.isascii():
             return None
         symbol = trimmed.upper()
+
         if _is_valid_symbol(symbol):
             return cls(symbol)
         return None
@@ -30,12 +32,15 @@ class Symbol:
 
 def parse_symbols(raw: Sequence[str]) -> list[str]:
     """Validate and deduplicate a symbol list, preserving first-seen order."""
+
     if len(raw) > MAX_SYMBOLS:
         raise ValidationError(f"symbols: at most {MAX_SYMBOLS} allowed")
 
     parsed: list[str] = []
+
     for index, value in enumerate(raw):
         symbol = Symbol.parse(value)
+
         if symbol is None:
             raise ValidationError(
                 f"symbols.{index}: must be 1-{MAX_SYMBOL_LEN} chars of A-Z, 0-9 or : . _ -"

@@ -19,25 +19,6 @@ NOW = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
 CLIENT = "203.0.113.7"
 
 
-def _trade(product: ProductId, trade_id: int = 1) -> TradeEvent:
-    return TradeEvent(Trade(product, trade_id, NOW, Decimal("100"), Decimal("0.5"), "buy"))
-
-
-def _ticker(product: ProductId, price: str = "100") -> TickerEvent:
-    one = Decimal("1")
-    return TickerEvent(Ticker(product, Decimal(price), one, one, one, one, NOW))
-
-
-def _hub(feed: FakeFeed, **kwargs: float) -> LiveMarketHub:
-    options: dict[str, float] = {"linger_secs": 0.0, **kwargs}
-    return LiveMarketHub(feed, max_viewers=10, **options)  # type: ignore[arg-type]
-
-
-async def _next(subscription: Subscription) -> FeedEvent:
-    async with asyncio.timeout(1):
-        return await subscription.get()
-
-
 async def test_upstream_follows_viewer_demand() -> None:
     feed = FakeFeed()
     hub = _hub(feed)
@@ -133,3 +114,22 @@ async def test_routing_error_does_not_stop_fan_out() -> None:
         feed.push(_trade(BTC, 9))
         assert await _next(viewer) == _trade(BTC, 9)
     await hub.aclose()
+
+
+def _trade(product: ProductId, trade_id: int = 1) -> TradeEvent:
+    return TradeEvent(Trade(product, trade_id, NOW, Decimal("100"), Decimal("0.5"), "buy"))
+
+
+def _ticker(product: ProductId, price: str = "100") -> TickerEvent:
+    one = Decimal("1")
+    return TickerEvent(Ticker(product, Decimal(price), one, one, one, one, NOW))
+
+
+def _hub(feed: FakeFeed, **kwargs: float) -> LiveMarketHub:
+    options: dict[str, float] = {"linger_secs": 0.0, **kwargs}
+    return LiveMarketHub(feed, max_viewers=10, **options)  # type: ignore[arg-type]
+
+
+async def _next(subscription: Subscription) -> FeedEvent:
+    async with asyncio.timeout(1):
+        return await subscription.get()

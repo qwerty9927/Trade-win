@@ -117,6 +117,7 @@ class DrawingTool(StrEnum):
     def parse(cls, raw: str) -> "DrawingTool":
         """Parse a drawing tool identifier case-insensitively."""
         trimmed = raw.strip().lower()
+
         for member in cls:
             if member.value == trimmed:
                 return member
@@ -134,6 +135,7 @@ class DrawingLineStyle(StrEnum):
     def parse(cls, raw: str) -> "DrawingLineStyle":
         """Parse a line style case-insensitively."""
         trimmed = raw.strip().lower()
+
         for member in cls:
             if member.value == trimmed:
                 return member
@@ -150,6 +152,7 @@ class HexColor:
     def parse(cls, raw: str, *, field: str = "style.color") -> "HexColor":
         """Validate and lowercase a `#RRGGBB` hex color."""
         trimmed = raw.strip()
+
         if len(trimmed) == 7 and trimmed.startswith("#") and _is_hex(trimmed[1:]):
             return cls(trimmed.lower())
         raise ValidationError(f"{field}: must be a #RRGGBB hex color")
@@ -160,6 +163,7 @@ class HexColor:
 
 def parse_stroke_width(width: int) -> int:
     """Validate stroke width bounds."""
+
     if MIN_STROKE_WIDTH <= width <= MAX_STROKE_WIDTH:
         return width
     raise ValidationError(
@@ -169,8 +173,10 @@ def parse_stroke_width(width: int) -> int:
 
 def parse_fill_opacity(opacity: float | None) -> float | None:
     """Validate optional fill opacity in [0.0, 1.0]."""
+
     if opacity is None:
         return None
+
     if 0.0 <= opacity <= 1.0:
         return float(opacity)
     raise ValidationError("style.fill_opacity: must be between 0 and 1")
@@ -178,13 +184,17 @@ def parse_fill_opacity(opacity: float | None) -> float | None:
 
 def parse_drawing_label(raw: str | None) -> str | None:
     """Trim and validate an optional annotation label."""
+
     if raw is None:
         return None
     trimmed = raw.strip()
+
     if not trimmed:
         return None
+
     if len(trimmed) > MAX_LABEL_LEN:
         raise ValidationError(f"label: must be at most {MAX_LABEL_LEN} characters")
+
     if any(not (ch.isprintable() or ch == "\n") for ch in trimmed):
         raise ValidationError("label: contains non-printable control characters")
     return trimmed

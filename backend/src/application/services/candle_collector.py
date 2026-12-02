@@ -46,6 +46,7 @@ class CandleCollector:
         Raises AppError when the watchlists or the market catalogue cannot be read.
         """
         products = await self._products()
+
         for product in products:
             try:
                 result = await self._sync.execute(product, self._clock())
@@ -66,6 +67,7 @@ class CandleCollector:
         # Markets on screen right now come first, so the cap never drops what a user watches.
         candidates = [*sorted(self._viewed_products()), *_parse_product_ids(symbols)]
         wanted = [product for product in dict.fromkeys(candidates) if product in listed]
+
         if len(wanted) > self._max_products:
             logger.warning(
                 "%d markets in demand; collecting only the first %d",
@@ -77,6 +79,7 @@ class CandleCollector:
 
 def _parse_product_ids(symbols: list[str]) -> list[ProductId]:
     parsed: list[ProductId] = []
+
     for symbol in symbols:
         try:
             parsed.append(ProductId.parse(symbol))

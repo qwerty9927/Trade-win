@@ -14,10 +14,6 @@ from infrastructure.external.coinbase.wire_ws import (
 )
 
 
-def _fixture(name: str) -> object:
-    return json.loads(load_fixture_text(name))
-
-
 def test_match_and_last_match_become_trades() -> None:
     for name in ("ws_match.json",):
         event = parse_message(_fixture(name))
@@ -85,3 +81,7 @@ def test_error_reason_and_subscription_frames() -> None:
         "channels": ["matches", "ticker", "heartbeat"],
     }
     assert json.loads(subscription_message([btc], subscribe=False))["type"] == "unsubscribe"
+
+
+def _fixture(name: str) -> object:
+    return json.loads(load_fixture_text(name))

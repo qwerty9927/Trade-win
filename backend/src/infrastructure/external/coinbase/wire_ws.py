@@ -20,12 +20,15 @@ SIDES = frozenset({"buy", "sell"})
 
 def parse_message(payload: object) -> TradeEvent | TickerEvent | None:
     """Map a decoded ws-feed message to an event; None for other types or malformed rows."""
+
     if not isinstance(payload, Mapping):
         return None
     kind = payload.get("type")
+
     try:
         if kind in TRADE_TYPES:
             return TradeEvent(_to_trade(payload))
+
         if kind == "ticker":
             return TickerEvent(_to_ticker(payload))
     except (ValueError, ValidationError):
@@ -35,6 +38,7 @@ def parse_message(payload: object) -> TradeEvent | TickerEvent | None:
 
 def error_reason(payload: object) -> str | None:
     """Return the reason of an upstream `error` message, or None for anything else."""
+
     if isinstance(payload, Mapping) and payload.get("type") == "error":
         return str(payload.get("reason") or payload.get("message") or "unknown error")
     return None
@@ -54,8 +58,10 @@ def subscription_message(products: Iterable[ProductId], *, subscribe: bool = Tru
 def _to_trade(payload: Mapping[str, object]) -> Trade:
     trade_id = payload.get("trade_id")
     side = payload.get("side")
+
     if isinstance(trade_id, bool) or not isinstance(trade_id, int) or trade_id < 0:
         raise ValueError("trade_id: expected non-negative integer")
+
     if side not in SIDES:
         raise ValueError("side: expected buy or sell")
     return Trade(
@@ -82,6 +88,7 @@ def _to_ticker(payload: Mapping[str, object]) -> Ticker:
 
 def _to_product_id(payload: Mapping[str, object]) -> ProductId:
     raw = payload.get("product_id")
+
     if not isinstance(raw, str):
         raise ValueError("product_id: expected string")
     return ProductId.parse(raw)
@@ -89,9 +96,11 @@ def _to_product_id(payload: Mapping[str, object]) -> ProductId:
 
 def _to_time(payload: Mapping[str, object]) -> datetime:
     raw = payload.get("time")
+
     if not isinstance(raw, str):
         raise ValueError("time: expected RFC 3339 string")
     parsed = datetime.fromisoformat(raw)
+
     if parsed.tzinfo is None:
         raise ValueError("time: missing timezone")
     return ensure_utc(parsed)

@@ -21,3 +21,4 @@ __pycache__/
 # Node (frontend) — see frontend/.gitignore for the rest
 node_modules/
 .claude/
+.agents

@@ -8,6 +8,8 @@ from typing import Protocol
 from domain.entities.market import Ticker, Trade
 from domain.value_objects.product_id import ProductId
 
+type FeedEvent = TradeEvent | TickerEvent | FeedStatus
+
 
 class FeedState(StrEnum):
     """Upstream connection state reported to viewers."""
@@ -36,9 +38,6 @@ class FeedStatus:
     """The upstream connection went live or started reconnecting."""
 
     state: FeedState
-
-
-type FeedEvent = TradeEvent | TickerEvent | FeedStatus
 
 
 class MarketFeed(Protocol):

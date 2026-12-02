@@ -35,6 +35,7 @@ def plan_sync(
     """
     current = floor_minute(now)
     window = MINUTE * CANDLES_PER_WINDOW
+
     if synced_through is None:
         start = current - window + MINUTE
     else:
@@ -46,6 +47,7 @@ def plan_sync(
 
     ends: list[datetime] = []
     window_start = start
+
     while window_start <= current:
         ends.append(min(window_start + window - MINUTE, current))
         window_start += window

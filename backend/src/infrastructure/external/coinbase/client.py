@@ -43,16 +43,19 @@ class _AsyncRateLimiter:
     async def acquire(self, timeout_secs: float) -> None:
         """Reserve one slot or raise TimeoutError if wait would exceed `timeout_secs`."""
         wait_secs = 0.0
+
         async with self._lock:
             now = time.monotonic()
             elapsed = max(0.0, now - self._updated_at)
             self._tokens = min(self._capacity, self._tokens + elapsed * self._rate)
             self._updated_at = now
+
             if self._tokens >= 1.0:
                 self._tokens -= 1.0
             else:
                 deficit = 1.0 - self._tokens
                 wait_secs = deficit / self._rate
+
                 if wait_secs > timeout_secs:
                     raise TimeoutError("rate-limit queue full")
                 self._tokens -= 1.0
@@ -98,6 +101,7 @@ class CoinbaseClient:
 
         products = products_task.result()
         currencies = currencies_task.result()
+
         if not isinstance(products, list) or not isinstance(currencies, list):
             raise UpstreamError("Coinbase /products or /currencies returned non-array JSON")
         return to_markets(products, currencies)
@@ -110,11 +114,13 @@ class CoinbaseClient:
     ) -> list[Candle]:
         """Fetch historical OHLCV candles oldest first."""
         path = f"/products/{product}/candles"
+
         try:
             params = candle_query(interval, end)
         except OverflowError as exc:
             raise UpstreamError(f"GET {path} failed: {exc}") from exc
         payload = await self._get_json(path, params=params)
+
         try:
             return to_candles(payload)
         except ValueError as exc:
@@ -124,6 +130,7 @@ class CoinbaseClient:
         """Fetch rolling 24h market statistics."""
         path = f"/products/{product}/stats"
         payload = await self._get_json(path)
+
         try:
             return to_stats(payload)
         except (ValueError, ArithmeticError) as exc:
@@ -158,8 +165,10 @@ class CoinbaseClient:
                 raise UpstreamError(f"GET {path} returned {response.status_code}")
             chunks: list[bytes] = []
             total = 0
+
             async for chunk in response.aiter_bytes():
                 total += len(chunk)
+
                 if total > MAX_RESPONSE_BYTES:
                     raise ValueError(f"response exceeded {MAX_RESPONSE_BYTES} bytes")
                 chunks.append(chunk)
@@ -180,10 +189,12 @@ class CoinbaseClient:
 def candle_query(interval: Interval, end: datetime | None) -> dict[str, str]:
     """Build `granularity` plus a `start`/`end` window of at most 300 buckets when `end` is set."""
     params: dict[str, str] = {"granularity": str(interval.seconds)}
+
     if end is None:
         return params
     end_utc = ensure_utc(end)
     span = timedelta(seconds=interval.seconds * (MAX_CANDLES_PER_REQUEST - 1))
+
     if end_utc < datetime.min.replace(tzinfo=UTC) + span:
         raise OverflowError("candle window start precedes minimum representable timestamp")
     start_utc = end_utc - span

@@ -18,6 +18,7 @@ def configure_logging(level_name: str) -> None:
 
 def strip_to_none(value: str | None) -> str | None:
     """Trim whitespace and collapse blank strings to None."""
+
     if value is None:
         return None
     trimmed = value.strip()
@@ -26,6 +27,7 @@ def strip_to_none(value: str | None) -> str | None:
 
 def sanitize_identifier(raw: str, max_len: int = DEFAULT_MAX_IDENTIFIER_LEN) -> str:
     """Strip non-printable characters and bound identifier length for safe messages."""
+
     if max_len <= 0:
         return ""
     printable = "".join(ch for ch in raw if ch.isprintable())
@@ -34,6 +36,7 @@ def sanitize_identifier(raw: str, max_len: int = DEFAULT_MAX_IDENTIFIER_LEN) -> 
 
 def format_decimal(value: Decimal) -> str:
     """Serialize Decimal as a fixed-point string without scientific notation or `-0`."""
+
     if value.is_zero() and value.is_signed():
         value = -value
     return format(value, "f")
@@ -47,6 +50,7 @@ def now_utc_ms() -> datetime:
 
 def ensure_utc(value: datetime) -> datetime:
     """Interpret naive datetimes as UTC and convert aware datetimes to UTC."""
+
     if value.tzinfo is None:
         return value.replace(tzinfo=UTC)
     return value.astimezone(UTC)

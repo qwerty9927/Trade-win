@@ -31,15 +31,18 @@ class DrawingService:
     async def get(self, drawing_id: str) -> Drawing:
         """Fetch a drawing by id or raise NotFoundError."""
         drawing = await self._repository.get(drawing_id)
+
         if drawing is None:
             raise NotFoundError.drawing_not_found(drawing_id)
         return drawing
 
     async def update(self, drawing_id: str, changes: DrawingChanges) -> Drawing:
         """Apply partial updates, returning the existing drawing if changes are empty."""
+
         if changes.is_empty():
             return await self.get(drawing_id)
         updated = await self._repository.update(drawing_id, changes)
+
         if updated is None:
             raise NotFoundError.drawing_not_found(drawing_id)
         return updated
@@ -47,6 +50,7 @@ class DrawingService:
     async def delete(self, drawing_id: str) -> None:
         """Delete a drawing or raise NotFoundError if absent."""
         deleted = await self._repository.delete(drawing_id)
+
         if not deleted:
             raise NotFoundError.drawing_not_found(drawing_id)
 

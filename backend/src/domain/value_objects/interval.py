@@ -33,8 +33,10 @@ class Interval(StrEnum):
     def parse(cls, raw: str) -> "Interval":
         """Parse an interval case-insensitively (e.g. `1m`, `1H`)."""
         trimmed = raw.strip()
+
         if trimmed.isascii():
             wanted = trimmed.lower()
+
             for member in cls:
                 if member.value == wanted:
                     return member

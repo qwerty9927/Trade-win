@@ -16,9 +16,11 @@ class ProductId:
     def parse(cls, raw: str) -> "ProductId":
         """Trim and uppercase a product id, raising ValidationError if malformed."""
         trimmed = raw.strip()
+
         if trimmed.isascii():
             product_id = trimmed.upper()
             base, sep, quote = product_id.partition("-")
+
             if sep == "-" and is_code(base) and is_code(quote):
                 return cls(product_id)
         raise ValidationError("product_id: must look like BASE-QUOTE, e.g. BTC-USD")

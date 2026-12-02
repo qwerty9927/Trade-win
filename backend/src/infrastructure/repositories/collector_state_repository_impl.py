@@ -23,19 +23,23 @@ class MongoCollectorStateRepository:
 
     async def get(self, product: ProductId) -> datetime | None:
         """Return the stored resume point, or None for a market never synced."""
+
         try:
             doc = await self._collection.find_one({"_id": product.value})
         except PyMongoError as exc:
             raise DatabaseError(f"database error: {exc}") from exc
+
         if doc is None:
             return None
         synced_through = doc.get("synced_through")
+
         if not isinstance(synced_through, datetime):
             raise DatabaseError("corrupt collector_state document: invalid synced_through")
         return ensure_utc(synced_through)
 
     async def set(self, product: ProductId, synced_through: datetime) -> None:
         """Upsert the resume point for `product`."""
+
         try:
             await self._collection.update_one(
                 {"_id": product.value},
