@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { BackendStatus } from "@/components/common/BackendStatus";
+import { DEFAULT_SYMBOL, chartHref } from "@/lib/market/chartParams";
 import { DEFAULT_INTERVAL } from "@/lib/market/intervals";
-import { DEFAULT_SYMBOL, chartHref } from "@/lib/market/params";
 
 export default function Home() {
   return (

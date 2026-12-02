@@ -3,7 +3,7 @@ import {
   fillPolygon,
   strokePolyline,
 } from "@/features/drawings/render/canvas";
-import type { DrawingFrame, ToolRenderers } from "@/features/drawings/render/types";
+import type { DrawingFrame, ToolRenderers } from "@/features/drawings/types/render";
 
 type ShapeTool =
   | "rectangle"

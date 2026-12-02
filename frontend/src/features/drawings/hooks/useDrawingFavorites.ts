@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import { type AnyRailToolId, allGroup1Tools } from "@/features/drawings/utils/catalog";
+import { type AnyRailToolId, allGroup1Tools } from "@/features/drawings/utils/toolCatalog";
 
 const FAVORITES_KEY = "tradewin:drawing-favorites";
 const VALID_TOOL_IDS = new Set<string>(allGroup1Tools().map((t) => t.id));

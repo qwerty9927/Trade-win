@@ -5,7 +5,7 @@ import {
   chartHref,
   normalizeProductId,
   parseChartParams,
-} from "@/lib/market/params";
+} from "@/lib/market/chartParams";
 
 describe("normalizeProductId", () => {
   it("upper-cases valid BASE-QUOTE ids", () => {

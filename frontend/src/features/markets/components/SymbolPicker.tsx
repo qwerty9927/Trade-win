@@ -3,7 +3,7 @@
 import { type KeyboardEvent, useMemo, useState } from "react";
 
 import { CoinIcon } from "@/components/ui/CoinIcon";
-import { ALL_QUOTES, filterMarkets, moveHighlight, topQuotes } from "@/features/markets/utils/picker";
+import { ALL_QUOTES, filterMarkets, moveHighlight, topQuotes } from "@/features/markets/utils/symbolPicker";
 import type { Market } from "@/types/market";
 
 const MAX_ROWS = 100;

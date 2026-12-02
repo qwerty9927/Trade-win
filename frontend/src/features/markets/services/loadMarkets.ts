@@ -1,4 +1,4 @@
-import { ApiError, apiFetch } from "@/lib/api/client";
+import { ApiError, apiFetch } from "@/lib/api/backendClient";
 import { BACKEND_TIMEOUT_MS } from "@/lib/api/proxy";
 import type { Market } from "@/types/market";
 

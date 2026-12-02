@@ -7,7 +7,7 @@ import {
   getToolDefinition,
   isCursorTool,
   matchToolShortcut,
-} from "@/features/drawings/utils/catalog";
+} from "@/features/drawings/utils/toolCatalog";
 
 describe("Group 1 tool catalog", () => {
   it("defines 6 core slots with 30 unique tools (4 cursors + 26 drawable tools)", () => {

@@ -7,7 +7,7 @@ import type {
   DrawingLineStyle,
   UpdateDrawingPayload,
 } from "@/features/drawings/types/drawing";
-import { getToolDefinition } from "@/features/drawings/utils/catalog";
+import { getToolDefinition } from "@/features/drawings/utils/toolCatalog";
 
 interface Props {
   readonly drawing: ChartDrawing;

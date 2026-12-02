@@ -1,4 +1,4 @@
-import { normalizeProductId } from "@/lib/market/params";
+import { normalizeProductId } from "@/lib/market/chartParams";
 
 export interface QuoteGroup {
   readonly quote: string;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ALL_QUOTES, filterMarkets, moveHighlight, topQuotes } from "@/features/markets/utils/picker";
+import { ALL_QUOTES, filterMarkets, moveHighlight, topQuotes } from "@/features/markets/utils/symbolPicker";
 import type { Market } from "@/types/market";
 
 const market = (id: string, baseName: string): Market => {

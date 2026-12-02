@@ -1,8 +1,8 @@
 import { connection } from "next/server";
 
 import { failure, proxyGet, proxyRequest } from "@/lib/api/proxy";
+import { normalizeProductId } from "@/lib/market/chartParams";
 import { isInterval } from "@/lib/market/intervals";
-import { normalizeProductId } from "@/lib/market/params";
 
 const DEFAULT_DRAWINGS_LIMIT = 100;
 

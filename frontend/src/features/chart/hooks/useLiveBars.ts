@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { type LiveTrade, applyTrade } from "@/features/chart/utils/live";
+import { type LiveTrade, applyTrade } from "@/features/chart/utils/liveFeed";
 import type { ChartBar } from "@/lib/market/candles";
 import { type Interval, intervalSeconds } from "@/lib/market/intervals";
 

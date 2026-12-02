@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { ApiError, getHealth } from "@/lib/api/client";
+import { ApiError, getHealth } from "@/lib/api/backendClient";
 
 type Tone = "ok" | "warn" | "error";
 

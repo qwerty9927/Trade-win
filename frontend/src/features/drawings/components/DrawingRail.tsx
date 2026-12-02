@@ -10,7 +10,7 @@ import {
   type ToolSlotId,
   getToolDefinition,
   matchToolShortcut,
-} from "@/features/drawings/utils/catalog";
+} from "@/features/drawings/utils/toolCatalog";
 
 interface Props {
   readonly activeToolId: AnyRailToolId;

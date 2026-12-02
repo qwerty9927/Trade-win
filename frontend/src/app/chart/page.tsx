@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { ChartSkeleton, ChartView } from "@/features/chart";
 import { loadMarkets } from "@/features/markets/server";
-import { parseChartParams } from "@/lib/market/params";
+import { parseChartParams } from "@/lib/market/chartParams";
 
 export const metadata: Metadata = { title: "Chart · Trade-win" };
 

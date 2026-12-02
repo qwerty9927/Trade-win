@@ -1,5 +1,5 @@
 import { drawBadge } from "@/features/drawings/render/canvas";
-import type { DrawingFrame, ToolRenderers } from "@/features/drawings/render/types";
+import type { DrawingFrame, ToolRenderers } from "@/features/drawings/types/render";
 import { computePositionMetrics } from "@/features/drawings/utils/geometry";
 
 type PositionTool = "long_position" | "short_position";

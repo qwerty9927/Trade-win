@@ -1,5 +1,5 @@
 import { drawBadge, strokePolyline } from "@/features/drawings/render/canvas";
-import type { DrawingFrame, ToolRenderers } from "@/features/drawings/render/types";
+import type { DrawingFrame, ToolRenderers } from "@/features/drawings/types/render";
 import { type ScreenPoint, computeAnchoredVwap } from "@/features/drawings/utils/geometry";
 
 type MeasureTool = "anchored_vwap" | "price_range" | "date_range" | "date_and_price_range";

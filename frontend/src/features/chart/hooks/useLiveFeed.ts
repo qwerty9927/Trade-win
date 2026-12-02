@@ -8,7 +8,7 @@ import {
   liveSocketUrl,
   parseLiveMessage,
   reconnectDelay,
-} from "@/features/chart/utils/live";
+} from "@/features/chart/utils/liveFeed";
 
 /** Close codes the backend uses for requests that retrying cannot fix. */
 const FATAL_CLOSE_CODES = new Set([1008, 4404]);

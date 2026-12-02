@@ -8,7 +8,7 @@ import {
   parseLiveMessage,
   reconnectDelay,
   tickerToStats,
-} from "@/features/chart/utils/live";
+} from "@/features/chart/utils/liveFeed";
 import type { ChartBar } from "@/lib/market/candles";
 
 const trade = (time: number, price: number, size = 1): LiveTrade => ({

@@ -1,7 +1,7 @@
 "use client";
 
 import { ToolIcon } from "@/features/drawings/components/ToolIcons";
-import type { AnyRailToolId, ToolSlotId } from "@/features/drawings/utils/catalog";
+import type { AnyRailToolId, ToolSlotId } from "@/features/drawings/utils/toolCatalog";
 
 interface Props {
   readonly slotId: ToolSlotId;

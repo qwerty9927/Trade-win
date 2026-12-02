@@ -1,4 +1,4 @@
-import { isApiResponse } from "@/lib/api/client";
+import { isApiResponse } from "@/lib/api/backendClient";
 import type { Interval } from "@/lib/market/intervals";
 import type { Candle, MarketStats, Watchlist } from "@/types/market";
 

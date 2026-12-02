@@ -2,13 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { createPointerHandlers } from "@/features/drawings/controller/pointerHandlers";
-import type {
-  ChartDrawingBridge,
-  DragState,
-  FreehandState,
-} from "@/features/drawings/controller/types";
-import { useChartCoordinates } from "@/features/drawings/controller/useChartCoordinates";
+import { useChartCoordinates } from "@/features/drawings/hooks/useChartCoordinates";
+import { createPointerHandlers } from "@/features/drawings/interaction/pointerHandlers";
 import type { DraftDrawing } from "@/features/drawings/render/DrawingPrimitive";
 import type {
   ChartDrawing,
@@ -17,7 +12,12 @@ import type {
   DrawingToolId,
   UpdateDrawingPayload,
 } from "@/features/drawings/types/drawing";
-import { type AnyRailToolId, getToolDefinition } from "@/features/drawings/utils/catalog";
+import type {
+  ChartDrawingBridge,
+  DragState,
+  FreehandState,
+} from "@/features/drawings/types/interaction";
+import { type AnyRailToolId, getToolDefinition } from "@/features/drawings/utils/toolCatalog";
 import type { ChartBar } from "@/lib/market/candles";
 
 interface UseDrawingControllerArgs {

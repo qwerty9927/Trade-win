@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiError, apiFetch, getHealth } from "@/lib/api/client";
+import { ApiError, apiFetch, getHealth } from "@/lib/api/backendClient";
 
 const jsonResponse = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });

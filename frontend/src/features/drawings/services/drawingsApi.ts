@@ -3,8 +3,8 @@ import type {
   CreateDrawingPayload,
   UpdateDrawingPayload,
 } from "@/features/drawings/types/drawing";
+import { isApiResponse } from "@/lib/api/backendClient";
 import { MarketRequestError } from "@/lib/api/browserClient";
-import { isApiResponse } from "@/lib/api/client";
 
 type FetchLike = typeof fetch;
 

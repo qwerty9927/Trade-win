@@ -1,4 +1,4 @@
-import type { AnyRailToolId } from "@/features/drawings/utils/catalog";
+import type { AnyRailToolId } from "@/features/drawings/utils/toolCatalog";
 
 interface IconProps {
   readonly id: AnyRailToolId;

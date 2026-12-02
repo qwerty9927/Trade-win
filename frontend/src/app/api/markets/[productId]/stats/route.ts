@@ -1,5 +1,5 @@
 import { failure, proxyGet } from "@/lib/api/proxy";
-import { normalizeProductId } from "@/lib/market/params";
+import { normalizeProductId } from "@/lib/market/chartParams";
 
 export async function GET(
   _request: Request,

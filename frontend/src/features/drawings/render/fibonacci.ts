@@ -1,5 +1,5 @@
 import { strokePolyline } from "@/features/drawings/render/canvas";
-import type { DrawingFrame, ToolRenderers } from "@/features/drawings/render/types";
+import type { DrawingFrame, ToolRenderers } from "@/features/drawings/types/render";
 import { FIB_LEVELS } from "@/features/drawings/utils/geometry";
 
 type FibonacciTool = "fib_retracement" | "trend_based_fib_extension";

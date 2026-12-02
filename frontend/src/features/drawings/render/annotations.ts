@@ -1,6 +1,6 @@
 import { drawBadge, strokePolyline } from "@/features/drawings/render/canvas";
-import type { DrawingFrame, ToolRenderers } from "@/features/drawings/render/types";
-import { getToolDefinition } from "@/features/drawings/utils/catalog";
+import type { DrawingFrame, ToolRenderers } from "@/features/drawings/types/render";
+import { getToolDefinition } from "@/features/drawings/utils/toolCatalog";
 
 type AnnotationTool = "text" | "callout" | "price_label";
 

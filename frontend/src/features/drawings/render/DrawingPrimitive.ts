@@ -11,8 +11,8 @@ import type {
 
 import { renderOneDrawing } from "@/features/drawings/render/renderDrawing";
 import { createTimeCoordAdapter } from "@/features/drawings/render/timeCoordAdapter";
-import type { RenderableDrawing } from "@/features/drawings/render/types";
 import type { ChartDrawing, DrawingAnchor } from "@/features/drawings/types/drawing";
+import type { RenderableDrawing } from "@/features/drawings/types/render";
 import { type ScreenPoint, projectTimeToX } from "@/features/drawings/utils/geometry";
 import type { ChartBar } from "@/lib/market/candles";
 

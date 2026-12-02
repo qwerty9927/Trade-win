@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { ToolIcon } from "@/features/drawings/components/ToolIcons";
-import type { AnyRailToolId, ToolSlotSpec } from "@/features/drawings/utils/catalog";
+import type { AnyRailToolId, ToolSlotSpec } from "@/features/drawings/utils/toolCatalog";
 
 interface Props {
   readonly slot: ToolSlotSpec;

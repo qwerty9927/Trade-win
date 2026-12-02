@@ -2,13 +2,13 @@
 
 import { type RefObject, useCallback } from "react";
 
+import { createTimeCoordAdapter } from "@/features/drawings/render/timeCoordAdapter";
+import type { DrawingAnchor } from "@/features/drawings/types/drawing";
 import type {
   AnchorToScreen,
   ChartDrawingBridge,
   ScreenToAnchor,
-} from "@/features/drawings/controller/types";
-import { createTimeCoordAdapter } from "@/features/drawings/render/timeCoordAdapter";
-import type { DrawingAnchor } from "@/features/drawings/types/drawing";
+} from "@/features/drawings/types/interaction";
 import { type ScreenPoint, projectTimeToX, projectXToTime } from "@/features/drawings/utils/geometry";
 import type { ChartBar } from "@/lib/market/candles";
 import { decimalsFor } from "@/lib/utils/format";

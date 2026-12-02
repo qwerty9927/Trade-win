@@ -10,7 +10,7 @@ import { PriceChart } from "@/features/chart/components/price-chart/PriceChart";
 import { useLiveBars } from "@/features/chart/hooks/useLiveBars";
 import { useLiveFeed } from "@/features/chart/hooks/useLiveFeed";
 import { useMarketData } from "@/features/chart/hooks/useMarketData";
-import { tickerToStats } from "@/features/chart/utils/live";
+import { tickerToStats } from "@/features/chart/utils/liveFeed";
 import {
   type AnyRailToolId,
   DrawingInspectorBar,
@@ -23,8 +23,8 @@ import {
 import { QuoteCard, SymbolPicker, WatchlistPanel } from "@/features/markets";
 import { useNow } from "@/hooks/useNow";
 import { type ChartBar, lastBar } from "@/lib/market/candles";
+import { chartHref } from "@/lib/market/chartParams";
 import type { Interval } from "@/lib/market/intervals";
-import { chartHref } from "@/lib/market/params";
 import { formatPrice, formatUtcClock } from "@/lib/utils/format";
 import type { Market } from "@/types/market";
 

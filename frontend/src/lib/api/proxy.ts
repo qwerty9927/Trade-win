@@ -1,5 +1,5 @@
 import { getApiBaseUrl } from "@/config/env";
-import { isApiResponse } from "@/lib/api/client";
+import { isApiResponse } from "@/lib/api/backendClient";
 
 type FetchLike = typeof fetch;
 

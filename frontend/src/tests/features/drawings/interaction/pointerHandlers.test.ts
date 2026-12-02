@@ -4,12 +4,12 @@ import {
   type ControllerRefs,
   type PointerHandlerDeps,
   createPointerHandlers,
-} from "@/features/drawings/controller/pointerHandlers";
-import type { ChartDrawingBridge } from "@/features/drawings/controller/types";
+} from "@/features/drawings/interaction/pointerHandlers";
 import type { DraftDrawing } from "@/features/drawings/render/DrawingPrimitive";
 import type { ChartDrawing, DrawingAnchor } from "@/features/drawings/types/drawing";
-import type { AnyRailToolId } from "@/features/drawings/utils/catalog";
+import type { ChartDrawingBridge } from "@/features/drawings/types/interaction";
 import type { ScreenPoint } from "@/features/drawings/utils/geometry";
+import type { AnyRailToolId } from "@/features/drawings/utils/toolCatalog";
 
 /** 1 px = 1 s on x, 1 px = 1 price unit on y, origin at the pane's top-left. */
 const screenToAnchor = (pt: ScreenPoint): DrawingAnchor => ({ time: pt.x, price: String(pt.y) });

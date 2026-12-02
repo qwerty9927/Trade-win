@@ -1,12 +1,5 @@
 import type { RefObject } from "react";
 
-import type {
-  AnchorToScreen,
-  ChartDrawingBridge,
-  DragState,
-  FreehandState,
-  ScreenToAnchor,
-} from "@/features/drawings/controller/types";
 import type { DraftDrawing } from "@/features/drawings/render/DrawingPrimitive";
 import type {
   ChartDrawing,
@@ -14,13 +7,20 @@ import type {
   DrawingToolId,
   UpdateDrawingPayload,
 } from "@/features/drawings/types/drawing";
+import type {
+  AnchorToScreen,
+  ChartDrawingBridge,
+  DragState,
+  FreehandState,
+  ScreenToAnchor,
+} from "@/features/drawings/types/interaction";
+import { type ScreenPoint, hitTestAnchor, hitTestDrawing } from "@/features/drawings/utils/geometry";
 import {
   type AnyRailToolId,
   type ToolDefinition,
   getToolDefinition,
   isCursorTool,
-} from "@/features/drawings/utils/catalog";
-import { type ScreenPoint, hitTestAnchor, hitTestDrawing } from "@/features/drawings/utils/geometry";
+} from "@/features/drawings/utils/toolCatalog";
 import type { ChartBar } from "@/lib/market/candles";
 
 const MAX_FREEHAND_POINTS = 1900;

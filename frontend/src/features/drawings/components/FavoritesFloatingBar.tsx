@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 
 import { ToolIcon } from "@/features/drawings/components/ToolIcons";
-import { type AnyRailToolId, getToolDefinition } from "@/features/drawings/utils/catalog";
+import { type AnyRailToolId, getToolDefinition } from "@/features/drawings/utils/toolCatalog";
 
 interface Props {
   readonly favorites: readonly AnyRailToolId[];
