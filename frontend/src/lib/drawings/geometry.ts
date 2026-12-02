@@ -43,18 +43,15 @@ export function projectTimeToX(
   const step = estimateBarStepSeconds(bars);
 
   if (time < first.time) {
-    const firstLogical = 0;
     const offset = (time - first.time) / step;
-    return adapter.logicalToX(firstLogical + offset);
+    return adapter.logicalToX(offset);
   }
 
   if (time > last.time) {
-    const lastLogical = bars.length - 1;
     const offset = (time - last.time) / step;
-    return adapter.logicalToX(lastLogical + offset);
+    return adapter.logicalToX(bars.length - 1 + offset);
   }
 
-  // Binary search for bracketing bars [lo, lo + 1]
   let lo = 0;
   let hi = bars.length - 1;
   while (hi - lo > 1) {
@@ -166,8 +163,6 @@ export function hitTestDrawing(
       return Math.abs(py - p0.y) <= tolerance && px >= p0.x - tolerance;
     case "vertical_line":
       return Math.abs(px - p0.x) <= tolerance;
-    case "crossline":
-      return Math.abs(px - p0.x) <= tolerance || Math.abs(py - p0.y) <= tolerance;
     case "ray":
       if (!p1) return false;
       return hitTestRay(px, py, p0, p1, paneWidth, paneHeight, tolerance);
@@ -175,16 +170,11 @@ export function hitTestDrawing(
       if (!p1) return false;
       return hitTestExtendedLine(px, py, p0, p1, paneWidth, paneHeight, tolerance);
     case "rectangle":
-    case "gann_box":
-    case "gann_square":
-    case "gann_square_fixed":
     case "price_range":
     case "date_range":
     case "date_and_price_range":
     case "long_position":
-    case "short_position":
-    case "position_forecast":
-    case "fixed_range_volume_profile": {
+    case "short_position": {
       if (!p1) return false;
       const minX = Math.min(p0.x, p1.x);
       const maxX = Math.max(p0.x, p1.x);
@@ -197,24 +187,14 @@ export function hitTestDrawing(
         py <= maxY + tolerance
       );
     }
-    case "circle":
-    case "fib_circles": {
+    case "circle": {
       if (!p1) return false;
       const r = Math.hypot(p1.x - p0.x, p1.y - p0.y);
       const dist = Math.hypot(px - p0.x, py - p0.y);
       return Math.abs(dist - r) <= tolerance || dist <= r;
     }
     case "text":
-    case "note":
-    case "pin":
-    case "table":
-    case "comment":
     case "price_label":
-    case "signpost":
-    case "flag_mark":
-    case "image":
-    case "post":
-    case "idea":
     case "arrow_mark_up":
     case "arrow_mark_down":
       return Math.abs(px - p0.x) <= 44 && Math.abs(py - p0.y) <= 18;
@@ -227,7 +207,7 @@ export function hitTestDrawing(
           return true;
         }
       }
-      if (tool === "triangle" || tool === "triangle_pattern") {
+      if (tool === "triangle") {
         const last = pts[pts.length - 1];
         if (distancePointToSegment(px, py, last.x, last.y, p0.x, p0.y) <= tolerance) {
           return true;
@@ -281,62 +261,6 @@ function hitTestExtendedLine(
   );
 }
 
-export interface RegressionResult {
-  readonly startTime: number;
-  readonly endTime: number;
-  readonly startMid: number;
-  readonly endMid: number;
-  readonly stdDev: number;
-}
-
-/** Computes linear regression mean and 1σ band over bars in `[t1, t2]`. */
-export function computeLinearRegression(
-  bars: readonly ChartBar[],
-  t1: number,
-  t2: number,
-): RegressionResult | null {
-  const lo = Math.min(t1, t2);
-  const hi = Math.max(t1, t2);
-  const slice = bars.filter((b) => b.time >= lo && b.time <= hi);
-  if (slice.length < 2) return null;
-
-  const n = slice.length;
-  let sumX = 0;
-  let sumY = 0;
-  for (let i = 0; i < n; i += 1) {
-    sumX += i;
-    sumY += slice[i].close;
-  }
-  const meanX = sumX / n;
-  const meanY = sumY / n;
-
-  let num = 0;
-  let den = 0;
-  for (let i = 0; i < n; i += 1) {
-    const dx = i - meanX;
-    num += dx * (slice[i].close - meanY);
-    den += dx * dx;
-  }
-  const slope = den === 0 ? 0 : num / den;
-  const intercept = meanY - slope * meanX;
-
-  let sqErr = 0;
-  for (let i = 0; i < n; i += 1) {
-    const pred = intercept + slope * i;
-    const diff = slice[i].close - pred;
-    sqErr += diff * diff;
-  }
-  const stdDev = Math.sqrt(sqErr / n);
-
-  return {
-    startTime: slice[0].time,
-    endTime: slice[n - 1].time,
-    startMid: intercept,
-    endMid: intercept + slope * (n - 1),
-    stdDev,
-  };
-}
-
 export interface VwapPoint {
   readonly time: number;
   readonly value: number;
@@ -362,53 +286,6 @@ export function computeAnchoredVwap(
     });
   }
   return points;
-}
-
-export interface VolumeBucket {
-  readonly priceLow: number;
-  readonly priceHigh: number;
-  readonly volume: number;
-  readonly ratio: number;
-}
-
-/** Computes horizontal volume profile buckets across `[startTime, endTime]`. */
-export function computeVolumeProfile(
-  bars: readonly ChartBar[],
-  startTime: number,
-  endTime: number,
-  bucketCount = 16,
-): VolumeBucket[] {
-  const lo = Math.min(startTime, endTime);
-  const hi = Math.max(startTime, endTime);
-  const slice = bars.filter((b) => b.time >= lo && b.time <= hi);
-  if (slice.length === 0 || bucketCount <= 0) return [];
-
-  let minPrice = Infinity;
-  let maxPrice = -Infinity;
-  for (const b of slice) {
-    if (b.low < minPrice) minPrice = b.low;
-    if (b.high > maxPrice) maxPrice = b.high;
-  }
-  if (!Number.isFinite(minPrice) || !Number.isFinite(maxPrice) || maxPrice <= minPrice) {
-    return [];
-  }
-
-  const step = (maxPrice - minPrice) / bucketCount;
-  const totals = new Array<number>(bucketCount).fill(0);
-
-  for (const b of slice) {
-    const mid = (b.high + b.low + b.close) / 3;
-    const idx = Math.min(bucketCount - 1, Math.max(0, Math.floor((mid - minPrice) / step)));
-    totals[idx] += Math.max(b.volume, 0);
-  }
-
-  const peak = Math.max(...totals, 1);
-  return totals.map((volume, idx) => ({
-    priceLow: minPrice + idx * step,
-    priceHigh: minPrice + (idx + 1) * step,
-    volume,
-    ratio: volume / peak,
-  }));
 }
 
 export interface PositionMetrics {

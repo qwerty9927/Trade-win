@@ -25,7 +25,7 @@ import {
   projectXToTime,
 } from "@/lib/drawings/geometry";
 import type { ChartBar } from "@/lib/market/candles";
-import { decimalsFor, formatPrice } from "@/lib/market/format";
+import { decimalsFor } from "@/lib/market/format";
 
 export interface ChartDrawingBridge {
   readonly chart: IChartApi;
@@ -81,12 +81,6 @@ export function useDrawingController({
 }: UseDrawingControllerArgs) {
   const [draft, setDraft] = useState<DraftDrawing | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [spotlightTrail, setSpotlightTrail] = useState<readonly ScreenPoint[]>([]);
-  const [magicSnap, setMagicSnap] = useState<{
-    readonly x: number;
-    readonly y: number;
-    readonly label: string;
-  } | null>(null);
 
   const dragRef = useRef<DragState | null>(null);
   const freehandRef = useRef<{
@@ -100,7 +94,6 @@ export function useDrawingController({
   const activeToolRef = useRef(activeToolId);
   const selectedIdRef = useRef(selectedId);
   const priceIncRef = useRef(priceIncrement);
-  const spotlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     draftRef.current = draft;
@@ -123,7 +116,6 @@ export function useDrawingController({
   }, [selectedId]);
 
   const activeDraft = draft && draft.tool === activeToolId ? draft : null;
-  const activeMagic = activeToolId === "cursor_magic" ? magicSnap : null;
 
   const cancelDraft = useCallback(() => {
     setDraft(null);
@@ -197,7 +189,6 @@ export function useDrawingController({
     [onCreateDrawing, onRequestAnnotationEdit, onSelectId, onToolComplete, symbol],
   );
 
-  // Sync render state to lightweight-charts primitive
   useEffect(() => {
     const primitive = apiRef.current?.primitive;
     if (!primitive) return;
@@ -208,22 +199,9 @@ export function useDrawingController({
       selectedId,
       hoveredId,
       eraserActive: activeToolId === "cursor_eraser",
-      spotlightTrail: activeToolId === "cursor_demonstration" ? spotlightTrail : [],
-      magicSnap: activeMagic,
     });
-  }, [
-    activeDraft,
-    activeMagic,
-    activeToolId,
-    bars,
-    drawings,
-    hoveredId,
-    selectedId,
-    spotlightTrail,
-    apiRef,
-  ]);
+  }, [activeDraft, activeToolId, apiRef, bars, drawings, hoveredId, selectedId]);
 
-  // Pointer & keyboard handlers on the chart container
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -338,29 +316,6 @@ export function useDrawingController({
             anchors: [...lockedAnchors, anchor],
           });
         }
-        return;
-      }
-
-      // Polyline (path, polyline)
-      if (def.anchorRule.kind !== "polyline") return;
-      const current = draftRef.current;
-      if (!current || current.tool !== toolId) {
-        setDraft({
-          tool: toolId,
-          anchors: [anchor, anchor],
-          style: def.defaultStyle,
-          label: null,
-        });
-      } else {
-        const lockedAnchors = [...current.anchors.slice(0, -1), anchor];
-        if (lockedAnchors.length >= def.anchorRule.max) {
-          void commitDrawing(toolId, lockedAnchors);
-        } else {
-          setDraft({
-            ...current,
-            anchors: [...lockedAnchors, anchor],
-          });
-        }
       }
     };
 
@@ -389,8 +344,6 @@ export function useDrawingController({
           selectedId: drag.drawingId,
           hoveredId: null,
           eraserActive: false,
-          spotlightTrail: [],
-          magicSnap: null,
         });
         dragRef.current = {
           ...drag,
@@ -436,52 +389,6 @@ export function useDrawingController({
         }
       }
 
-      if (toolId === "cursor_demonstration") {
-        setSpotlightTrail((prev) => [...prev.slice(-12), pt]);
-        if (spotlightTimerRef.current) clearTimeout(spotlightTimerRef.current);
-        spotlightTimerRef.current = setTimeout(() => setSpotlightTrail([]), 650);
-      }
-
-      if (toolId === "cursor_magic") {
-        const adapter = buildAdapter();
-        const t = adapter ? projectXToTime(pt.x, barsRef.current, adapter) : null;
-        if (t !== null && barsRef.current.length > 0) {
-          let nearest = barsRef.current[0];
-          let minDiff = Math.abs(nearest.time - t);
-          for (const b of barsRef.current) {
-            const d = Math.abs(b.time - t);
-            if (d < minDiff) {
-              minDiff = d;
-              nearest = b;
-            }
-          }
-          const barX = adapter ? projectTimeToX(nearest.time, barsRef.current, adapter) : null;
-          const candidates = [
-            { tag: "O", price: nearest.open },
-            { tag: "H", price: nearest.high },
-            { tag: "L", price: nearest.low },
-            { tag: "C", price: nearest.close },
-          ];
-          let best = candidates[0];
-          let bestDist = Infinity;
-          for (const c of candidates) {
-            const cy = bridge.candles.priceToCoordinate(c.price);
-            if (cy !== null && Math.abs(cy - pt.y) < bestDist) {
-              bestDist = Math.abs(cy - pt.y);
-              best = c;
-            }
-          }
-          const bestY = bridge.candles.priceToCoordinate(best.price);
-          if (barX !== null && bestY !== null) {
-            setMagicSnap({
-              x: barX,
-              y: bestY,
-              label: `${best.tag} ${formatPrice(best.price, priceIncRef.current)}`,
-            });
-          }
-        }
-      }
-
       if (isCursorTool(toolId)) {
         const hit = findHit(pt);
         setHoveredId(hit ? hit.id : null);
@@ -512,50 +419,18 @@ export function useDrawingController({
       }
     };
 
-    const onDoubleClick = () => {
-      const current = draftRef.current;
-      if (!current || current.tool !== activeToolRef.current) return;
-      const def = getToolDefinition(current.tool);
-      if (def.anchorRule.kind === "polyline") {
-        const committed = current.anchors.slice(0, -1);
-        if (committed.length >= def.anchorRule.min) {
-          void commitDrawing(current.tool, committed);
-        }
-      }
-    };
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      const current = draftRef.current;
-      if (event.key === "Enter" && current && current.tool === activeToolRef.current) {
-        const def = getToolDefinition(current.tool);
-        if (def.anchorRule.kind === "polyline") {
-          const committed = current.anchors.slice(0, -1);
-          if (committed.length >= def.anchorRule.min) {
-            event.preventDefault();
-            void commitDrawing(current.tool, committed);
-          }
-        }
-      }
-    };
-
     el.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
-    el.addEventListener("dblclick", onDoubleClick);
-    window.addEventListener("keydown", onKeyDown);
 
     return () => {
       el.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
-      el.removeEventListener("dblclick", onDoubleClick);
-      window.removeEventListener("keydown", onKeyDown);
-      if (spotlightTimerRef.current) clearTimeout(spotlightTimerRef.current);
     };
   }, [
     anchorToScreen,
     apiRef,
-    buildAdapter,
     commitDrawing,
     containerRef,
     onDeleteDrawing,
