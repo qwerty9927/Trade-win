@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { failure, proxyGet } from "@/lib/api/proxy";
+import { failure, proxyGet, proxyRequest } from "@/lib/api/proxy";
 
 const BACKEND = "http://localhost:8000/api/v1";
 
@@ -27,6 +27,13 @@ describe("proxyGet", () => {
     const unreachable = await proxyGet("/x", down);
     expect(unreachable.status).toBe(503);
     await expect(unreachable.json()).resolves.toMatchObject({ error: "Backend unreachable" });
+  });
+  it("passes through 204 No Content replies", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+
+    const response = await proxyRequest("/drawings/abc", { method: "DELETE" }, fetchMock);
+
+    expect(response.status).toBe(204);
   });
 });
 

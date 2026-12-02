@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { ChartError, ChartSkeleton } from "@/components/chart/ChartStates";
 import { IntervalSelector } from "@/components/chart/IntervalSelector";
@@ -11,10 +11,15 @@ import { QuoteCard } from "@/components/chart/QuoteCard";
 import { ReconnectBanner } from "@/components/chart/ReconnectBanner";
 import { SymbolPicker } from "@/components/chart/SymbolPicker";
 import { WatchlistPanel } from "@/components/chart/WatchlistPanel";
+import { DrawingRail } from "@/components/chart/drawing-rail/DrawingRail";
+import { FavoritesFloatingBar } from "@/components/chart/drawing-rail/FavoritesFloatingBar";
+import { DrawingInspectorBar } from "@/components/chart/drawings/DrawingInspectorBar";
+import { useDrawingsStore } from "@/components/chart/drawings/useDrawingsStore";
 import { useLiveFeed } from "@/components/chart/useLiveFeed";
 import { useMarketData } from "@/components/chart/useMarketData";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import type { Market } from "@/lib/api/types";
+import { type AnyRailToolId, allGroup1Tools } from "@/lib/drawings/catalog";
 import { type ChartBar, lastBar } from "@/lib/market/candles";
 import { formatPrice, formatUtcClock } from "@/lib/market/format";
 import { type Interval, intervalSeconds } from "@/lib/market/intervals";
@@ -34,6 +39,51 @@ type LiveBars = {
   readonly bars: readonly ChartBar[];
   readonly lastTradeId: number;
 };
+
+const FAVORITES_KEY = "tradewin:drawing-favorites";
+const VALID_TOOL_IDS = new Set<string>(allGroup1Tools().map((t) => t.id));
+const EMPTY_FAVORITES: readonly AnyRailToolId[] = [];
+const favoriteListeners = new Set<() => void>();
+let cachedRawFavorites: string | null = null;
+let cachedParsedFavorites: readonly AnyRailToolId[] = EMPTY_FAVORITES;
+
+function readFavoritesSnapshot(): readonly AnyRailToolId[] {
+  if (typeof window === "undefined") return EMPTY_FAVORITES;
+  try {
+    const raw = window.localStorage.getItem(FAVORITES_KEY);
+    if (raw === cachedRawFavorites) return cachedParsedFavorites;
+    cachedRawFavorites = raw;
+    if (!raw) {
+      cachedParsedFavorites = EMPTY_FAVORITES;
+      return EMPTY_FAVORITES;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      cachedParsedFavorites = EMPTY_FAVORITES;
+      return EMPTY_FAVORITES;
+    }
+    cachedParsedFavorites = parsed.filter(
+      (item): item is AnyRailToolId => typeof item === "string" && VALID_TOOL_IDS.has(item),
+    );
+    return cachedParsedFavorites;
+  } catch {
+    return EMPTY_FAVORITES;
+  }
+}
+
+function subscribeFavorites(listener: () => void): () => void {
+  favoriteListeners.add(listener);
+  return () => favoriteListeners.delete(listener);
+}
+
+function writeFavorites(next: readonly AnyRailToolId[]): void {
+  try {
+    window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+  favoriteListeners.forEach((fn) => fn());
+}
 
 function useNow(): Date | null {
   const [now, setNow] = useState<Date | null>(null);
@@ -74,16 +124,32 @@ function useLiveBars(history: readonly ChartBar[] | null, interval: Interval) {
   return { bars, onTrade };
 }
 
-/** The /chart workspace: toolbar, live chart with legend, status bar and right-hand sidebar. */
+/** The /chart workspace: toolbar, Group 1 drawing rail, live chart with legend, status bar and right-hand sidebar. */
 export function ChartView({ markets, marketsError, initialSymbol, initialInterval }: Props) {
   const [symbol, setSymbol] = useState(initialSymbol);
   const [interval, setChartInterval] = useState(initialInterval);
   const [isPickerOpen, setPickerOpen] = useState(false);
   const [hovered, setHovered] = useState<ChartBar | null>(null);
+
+  const [activeToolId, setActiveToolId] = useState<AnyRailToolId>("cursor_cross");
+  const [lastCursorToolId, setLastCursorToolId] = useState<AnyRailToolId>("cursor_cross");
+  const [showFavoritesBar, setShowFavoritesBar] = useState(true);
+  const [valuesTooltipOnLongPress, setValuesTooltipOnLongPress] = useState(true);
+  const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
+  const [isEditingLabel, setIsEditingLabel] = useState(false);
+  const cancelDraftRef = useRef<() => void>(() => {});
+
+  const favorites = useSyncExternalStore(
+    subscribeFavorites,
+    readFavoritesSnapshot,
+    () => EMPTY_FAVORITES,
+  );
+
   const { data, retry } = useMarketData(symbol, interval);
   const { bars, onTrade } = useLiveBars(data.status === "ready" ? data.bars : null, interval);
   const handlers = useMemo(() => ({ onTrade, onResync: retry }), [onTrade, retry]);
   const feed = useLiveFeed(symbol, handlers);
+  const drawingsStore = useDrawingsStore(symbol);
   const now = useNow();
 
   const market = markets.find((m) => m.id === symbol);
@@ -99,6 +165,9 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
     ? `${formatUtcClock(new Date(latest.time * 1000)).slice(0, 5)} UTC`
     : null;
 
+  const selectedDrawing =
+    drawingsStore.drawings.find((d) => d.id === selectedDrawingId) ?? null;
+
   useEffect(() => {
     window.history.replaceState(null, "", chartHref({ symbol, interval }));
   }, [symbol, interval]);
@@ -111,12 +180,44 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
   const selectSymbol = useCallback((next: string) => {
     setSymbol(next);
     setHovered(null);
+    setSelectedDrawingId(null);
+    setIsEditingLabel(false);
     setPickerOpen(false);
   }, []);
 
   const selectInterval = useCallback((next: Interval) => {
     setChartInterval(next);
     setHovered(null);
+  }, []);
+
+  const handleSelectTool = useCallback((toolId: AnyRailToolId) => {
+    setActiveToolId(toolId);
+    if (toolId.startsWith("cursor_") && toolId !== "cursor_eraser") {
+      setLastCursorToolId(toolId);
+    }
+  }, []);
+
+  const handleToolComplete = useCallback(() => {
+    setActiveToolId(lastCursorToolId);
+  }, [lastCursorToolId]);
+
+  const handleToggleFavorite = useCallback(
+    (toolId: AnyRailToolId) => {
+      const exists = favorites.includes(toolId);
+      const next = exists ? favorites.filter((id) => id !== toolId) : [...favorites, toolId];
+      writeFavorites(next);
+      if (!exists) setShowFavoritesBar(true);
+    },
+    [favorites],
+  );
+
+  const handleRegisterCancelDraft = useCallback((fn: () => void) => {
+    cancelDraftRef.current = fn;
+  }, []);
+
+  const handleRequestAnnotationEdit = useCallback((drawingId: string) => {
+    setSelectedDrawingId(drawingId);
+    setIsEditingLabel(true);
   }, []);
 
   return (
@@ -150,6 +251,21 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
       </header>
 
       <div className="flex min-h-0 flex-1">
+        <DrawingRail
+          activeToolId={activeToolId}
+          favorites={favorites}
+          showFavoritesBar={showFavoritesBar}
+          valuesTooltipOnLongPress={valuesTooltipOnLongPress}
+          onSelectTool={handleSelectTool}
+          onToggleFavorite={handleToggleFavorite}
+          onToggleShowFavoritesBar={() => setShowFavoritesBar((v) => !v)}
+          onToggleLongPressTooltip={() => setValuesTooltipOnLongPress((v) => !v)}
+          onCancelActiveDraft={() => {
+            cancelDraftRef.current();
+            setActiveToolId(lastCursorToolId);
+          }}
+        />
+
         <main className="flex min-w-0 flex-1 flex-col">
           <div className="relative min-h-0 flex-1 bg-background">
             {data.status === "loading" && <ChartSkeleton />}
@@ -175,8 +291,62 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                   bar={hovered ?? latest}
                   priceIncrement={increment}
                 />
-                <PriceChart bars={bars} priceIncrement={increment} onHover={setHovered} />
+                <PriceChart
+                  symbol={symbol}
+                  bars={bars}
+                  priceIncrement={increment}
+                  onHover={setHovered}
+                  activeToolId={activeToolId}
+                  drawings={drawingsStore.drawings}
+                  selectedDrawingId={selectedDrawingId}
+                  onSelectDrawing={(id) => {
+                    setSelectedDrawingId(id);
+                    if (!id) setIsEditingLabel(false);
+                  }}
+                  onToolComplete={handleToolComplete}
+                  onCreateDrawing={drawingsStore.create}
+                  onUpdateDrawing={drawingsStore.update}
+                  onDeleteDrawing={drawingsStore.remove}
+                  onRequestAnnotationEdit={handleRequestAnnotationEdit}
+                  onRegisterCancelDraft={handleRegisterCancelDraft}
+                />
+                {showFavoritesBar && favorites.length > 0 && (
+                  <FavoritesFloatingBar
+                    favorites={favorites}
+                    activeToolId={activeToolId}
+                    onSelectTool={handleSelectTool}
+                  />
+                )}
+                {selectedDrawing && (
+                  <DrawingInspectorBar
+                    key={selectedDrawing.id}
+                    drawing={selectedDrawing}
+                    isEditingLabel={isEditingLabel}
+                    onSetEditingLabel={setIsEditingLabel}
+                    onUpdate={drawingsStore.update}
+                    onDelete={drawingsStore.remove}
+                    onClose={() => {
+                      setSelectedDrawingId(null);
+                      setIsEditingLabel(false);
+                    }}
+                  />
+                )}
               </>
+            )}
+            {drawingsStore.error && (
+              <div
+                role="alert"
+                className="absolute bottom-3 left-3 z-30 flex items-center gap-2 rounded border border-down bg-background px-3 py-1.5 text-xs text-down-text shadow-md"
+              >
+                <span>{drawingsStore.error}</span>
+                <button
+                  type="button"
+                  onClick={drawingsStore.clearError}
+                  className="font-semibold hover:underline"
+                >
+                  Dismiss
+                </button>
+              </div>
             )}
             {feed.status === "reconnecting" && bars !== null && (
               <ReconnectBanner
@@ -187,7 +357,16 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
             )}
           </div>
           <footer className="flex h-7 shrink-0 items-center justify-between border-t border-line bg-surface px-3 font-mono text-[11px] text-muted">
-            <span>{bars ? `${bars.length} candles` : ""}</span>
+            <div className="flex items-center gap-3">
+              <span>{bars ? `${bars.length} candles` : ""}</span>
+              <span>
+                {drawingsStore.loading
+                  ? "Loading drawings…"
+                  : drawingsStore.saving
+                    ? "Saving drawing…"
+                    : `${drawingsStore.drawings.length} drawings`}
+              </span>
+            </div>
             <span>{now ? formatUtcClock(now) : ""}</span>
           </footer>
         </main>

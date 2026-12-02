@@ -5,7 +5,7 @@ Python backend (`backend/`, FastAPI + Pydantic + PyMongo) + Next.js frontend (`f
 ## Commands
 - Backend (run in `backend/`): `uv run tradewin-backend` · `uv run uvicorn main:app --reload` · `.venv/bin/pytest` · `.venv/bin/ruff check src tests` · `.venv/bin/ruff format --check src tests` · `.venv/bin/mypy src tests`
 - Mongo integration tests: `MONGODB_TEST_URL=mongodb://localhost:27017 .venv/bin/pytest -m integration`
-- Frontend (run in `frontend/`): `npm run dev` · `npm run test` · `npm run lint` · `npm run typecheck` · `npm run build`
+- Frontend (run in `frontend/`): `pnpm dev` · `pnpm test` · `pnpm lint` · `pnpm typecheck` · `pnpm build`
 - MongoDB: `docker compose up -d mongo`
 
 ## Conventions

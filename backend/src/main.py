@@ -9,9 +9,11 @@ from fastapi import FastAPI
 
 from api.routes import create_app
 from api.state import AppState
+from application.services.drawing_service import DrawingService
 from application.services.live_market_hub import LiveMarketHub
 from application.services.market_service import MarketService
 from application.services.watchlist_service import WatchlistService
+from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
 from config.settings import Settings
 from infrastructure.database.mongo import (
@@ -21,6 +23,9 @@ from infrastructure.database.mongo import (
 )
 from infrastructure.external.coinbase.client import CoinbaseClient
 from infrastructure.external.coinbase.feed import CoinbaseFeed
+from infrastructure.repositories.drawing_repository_impl import (
+    MongoDrawingRepository,
+)
 from infrastructure.repositories.watchlist_repository_impl import (
     MongoWatchlistRepository,
 )
@@ -73,12 +78,15 @@ async def _app_lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
         )
         stack.push_async_callback(live.aclose)
         repository = MongoWatchlistRepository(db)
+        drawing_repository = MongoDrawingRepository(db)
         markets = MarketService(coinbase, settings.markets_cache_ttl)
         fastapi_app.state.container = AppState(
             live=live,
             markets=markets,
             watchlists=WatchlistService(repository),
             create_watchlist=CreateWatchlist(repository),
+            drawings=DrawingService(drawing_repository),
+            create_drawing=CreateDrawing(drawing_repository),
             database_health=MongoHealth(db),
         )
         yield

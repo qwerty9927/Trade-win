@@ -22,6 +22,12 @@ class NotFoundError(DomainError):
         safe_id = sanitize_identifier(market_id)
         return cls(f"Market '{safe_id}' not found")
 
+    @classmethod
+    def drawing_not_found(cls, drawing_id: str) -> "NotFoundError":
+        """Build a 404 domain error with a sanitized drawing identifier."""
+        safe_id = sanitize_identifier(drawing_id)
+        return cls(f"Drawing '{safe_id}' not found")
+
 
 class ConflictError(DomainError):
     """Operation conflicts with existing domain state (e.g., duplicate name)."""

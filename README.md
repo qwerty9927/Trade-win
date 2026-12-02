@@ -22,7 +22,7 @@ cd backend && uv run uvicorn main:app --reload --port 8000
 cd backend && uv run tradewin-worker
 
 # 3. Frontend → http://localhost:3000
-cd frontend && cp .env.example .env.local && npm install && npm run dev
+cd frontend && cp .env.example .env.local && pnpm install && pnpm dev
 ```
 
 ## Backend layout
@@ -106,5 +106,5 @@ pairs first. Enable it on one instance only. Personal use only (Coinbase Market 
 ```bash
 cd backend && .venv/bin/ruff check src tests && .venv/bin/ruff format --check src tests && .venv/bin/mypy src tests && .venv/bin/pytest
 MONGODB_TEST_URL=mongodb://localhost:27017 .venv/bin/pytest -m integration   # needs Mongo
-cd frontend && npm run test:coverage && npm run lint && npm run typecheck && npm run build
+cd frontend && pnpm test:coverage && pnpm lint && pnpm typecheck && pnpm build
 ```

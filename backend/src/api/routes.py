@@ -9,7 +9,13 @@ from api.error_response import (
     UnhandledErrorMiddleware,
     register_exception_handlers,
 )
-from api.handlers import health_handler, live_handler, market_handler, watchlist_handler
+from api.handlers import (
+    drawing_handler,
+    health_handler,
+    live_handler,
+    market_handler,
+    watchlist_handler,
+)
 from api.middleware.body_limit import MaxBodySizeMiddleware
 from api.middleware.cors import configure_cors
 from api.state import AppState
@@ -39,4 +45,5 @@ def create_app(
     app.include_router(market_handler.router, prefix=API_PREFIX)
     app.include_router(live_handler.router, prefix=API_PREFIX)
     app.include_router(watchlist_handler.router, prefix=API_PREFIX)
+    app.include_router(drawing_handler.router, prefix=API_PREFIX)
     return app
