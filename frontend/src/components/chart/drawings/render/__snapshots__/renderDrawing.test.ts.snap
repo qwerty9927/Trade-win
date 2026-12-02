@@ -1,0 +1,4289 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`renderOneDrawing canvas calls > anchored_vwap with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    120,
+    196.667,
+  ],
+  [
+    "lineTo",
+    240,
+    195.623,
+  ],
+  [
+    "lineTo",
+    360,
+    194.556,
+  ],
+  [
+    "lineTo",
+    480,
+    193.467,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "AVWAP",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    68,
+    178,
+    42,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "AVWAP",
+    74,
+    188,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > anchored_vwap with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    120,
+    196.667,
+  ],
+  [
+    "lineTo",
+    240,
+    195.623,
+  ],
+  [
+    "lineTo",
+    360,
+    194.556,
+  ],
+  [
+    "lineTo",
+    480,
+    193.467,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "AVWAP",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    68,
+    178,
+    42,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "AVWAP",
+    74,
+    188,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > arrow with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > arrow with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    300,
+    140,
+  ],
+  [
+    "lineTo",
+    293.53,
+    146.256,
+  ],
+  [
+    "moveTo",
+    300,
+    140,
+  ],
+  [
+    "lineTo",
+    291.347,
+    137.525,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > arrow_mark_down with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    182,
+  ],
+  [
+    "lineTo",
+    60,
+    200,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    56,
+    193.072,
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    64,
+    193.072,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > arrow_mark_down with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    182,
+  ],
+  [
+    "lineTo",
+    60,
+    200,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    56,
+    193.072,
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    64,
+    193.072,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > arrow_mark_up with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    218,
+  ],
+  [
+    "lineTo",
+    60,
+    200,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    64,
+    206.928,
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    56,
+    206.928,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > arrow_mark_up with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    218,
+  ],
+  [
+    "lineTo",
+    60,
+    200,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    64,
+    206.928,
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    56,
+    206.928,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > brush with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > brush with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "lineTo",
+    540,
+    170,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > callout with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Callout",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    66,
+    190,
+    54,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Callout",
+    72,
+    200,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > callout with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Callout",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    306,
+    130,
+    54,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Callout",
+    312,
+    140,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > circle with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > circle with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "arc",
+    60,
+    200,
+    247.386,
+    0,
+    6.283,
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fill",
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > date_and_price_range with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > date_and_price_range with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    140,
+    240,
+    60,
+  ],
+  [
+    "strokeRect",
+    60,
+    140,
+    240,
+    60,
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "+30.00 · 40m",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    66,
+    160,
+    84,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "+30.00 · 40m",
+    72,
+    170,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > date_range with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > date_range with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    140,
+    240,
+    60,
+  ],
+  [
+    "strokeRect",
+    60,
+    140,
+    240,
+    60,
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "40m",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    66,
+    160,
+    30,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "40m",
+    72,
+    170,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > extended_line with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > extended_line with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    -1104.171,
+    491.043,
+  ],
+  [
+    "lineTo",
+    1224.171,
+    -91.043,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > fib_retracement with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > fib_retracement with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "10px JetBrains Mono, monospace",
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    140,
+    240,
+    14.16,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    140,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "0 (130.00)",
+    64,
+    136,
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    154.16,
+    240,
+    8.76,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    154.16,
+  ],
+  [
+    "lineTo",
+    300,
+    154.16,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "0.236 (122.92)",
+    64,
+    150.16,
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    162.92,
+    240,
+    7.08,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    162.92,
+  ],
+  [
+    "lineTo",
+    300,
+    162.92,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "0.382 (118.54)",
+    64,
+    158.92,
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    170,
+    240,
+    7.08,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    170,
+  ],
+  [
+    "lineTo",
+    300,
+    170,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "0.5 (115.00)",
+    64,
+    166,
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    177.08,
+    240,
+    10.08,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    177.08,
+  ],
+  [
+    "lineTo",
+    300,
+    177.08,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "0.618 (111.46)",
+    64,
+    173.08,
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    187.16,
+    240,
+    12.84,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    187.16,
+  ],
+  [
+    "lineTo",
+    300,
+    187.16,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "0.786 (106.42)",
+    64,
+    183.16,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    200,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "1 (100.00)",
+    64,
+    196,
+  ],
+  [
+    "setLineDash",
+    [
+      3,
+      3,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "lineTo",
+    540,
+    170,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > highlighter with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "save",
+  ],
+  [
+    "set globalAlpha",
+    0.3,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > highlighter with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "save",
+  ],
+  [
+    "set globalAlpha",
+    0.3,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "lineTo",
+    540,
+    170,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > horizontal_line with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    0,
+    200,
+  ],
+  [
+    "lineTo",
+    800,
+    200,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > horizontal_line with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    0,
+    200,
+  ],
+  [
+    "lineTo",
+    800,
+    200,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > horizontal_ray with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    800,
+    200,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > horizontal_ray with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    800,
+    200,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > labelled horizontal line, selected and erase-hovered 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#d93a40",
+  ],
+  [
+    "set fillStyle",
+    "#d93a40",
+  ],
+  [
+    "set lineWidth",
+    3,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    0,
+    200,
+  ],
+  [
+    "lineTo",
+    800,
+    200,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Support",
+  ],
+  [
+    "set fillStyle",
+    "#d93a40",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    12,
+    176,
+    54,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Support",
+    18,
+    186,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "setLineDash",
+    [],
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set strokeStyle",
+    "#d93a40",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "arc",
+    60,
+    200,
+    4.5,
+    0,
+    6.283,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set strokeStyle",
+    "#d93a40",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "arc",
+    300,
+    140,
+    4.5,
+    0,
+    6.283,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set strokeStyle",
+    "#d93a40",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "arc",
+    540,
+    170,
+    4.5,
+    0,
+    6.283,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > labelled text badge 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Note",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    306,
+    130,
+    36,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Note",
+    312,
+    140,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > long_position with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > long_position with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "set fillStyle",
+    "rgba(15, 157, 132, 0.22)",
+  ],
+  [
+    "fillRect",
+    60,
+    140,
+    240,
+    60,
+  ],
+  [
+    "set fillStyle",
+    "rgba(217, 58, 64, 0.22)",
+  ],
+  [
+    "fillRect",
+    60,
+    200,
+    240,
+    30,
+  ],
+  [
+    "set strokeStyle",
+    "#0f9d84",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    200,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Long R:R 2.00 (30.0%)",
+  ],
+  [
+    "set fillStyle",
+    "#0f9d84",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    66,
+    176,
+    138,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Long R:R 2.00 (30.0%)",
+    72,
+    186,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > parallel_channel with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > parallel_channel with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "lineTo",
+    60,
+    200,
+  ],
+  [
+    "closePath",
+  ],
+  [
+    "fill",
+  ],
+  [
+    "restore",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "save",
+  ],
+  [
+    "setLineDash",
+    [
+      4,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > price_label with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Price label",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    66,
+    190,
+    78,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Price label",
+    72,
+    200,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > price_label with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Price label",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    306,
+    130,
+    78,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Price label",
+    312,
+    140,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > price_range with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > price_range with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    140,
+    240,
+    60,
+  ],
+  [
+    "strokeRect",
+    60,
+    140,
+    240,
+    60,
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "+30.00 (+30.00%)",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    66,
+    160,
+    108,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "+30.00 (+30.00%)",
+    72,
+    170,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > ray with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > ray with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    1224.171,
+    -91.043,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > rectangle with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > rectangle with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    140,
+    240,
+    60,
+  ],
+  [
+    "strokeRect",
+    60,
+    140,
+    240,
+    60,
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > short_position with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > short_position with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "set fillStyle",
+    "rgba(15, 157, 132, 0.22)",
+  ],
+  [
+    "fillRect",
+    60,
+    200,
+    240,
+    60,
+  ],
+  [
+    "set fillStyle",
+    "rgba(217, 58, 64, 0.22)",
+  ],
+  [
+    "fillRect",
+    60,
+    170,
+    240,
+    30,
+  ],
+  [
+    "set strokeStyle",
+    "#d93a40",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    200,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Short R:R 2.00 (30.0%)",
+  ],
+  [
+    "set fillStyle",
+    "#d93a40",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    66,
+    176,
+    144,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Short R:R 2.00 (30.0%)",
+    72,
+    186,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > text with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Text",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    66,
+    190,
+    36,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Text",
+    72,
+    200,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > text with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Text",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    306,
+    130,
+    36,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Text",
+    312,
+    140,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > trend_based_fib_extension with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > trend_based_fib_extension with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "10px JetBrains Mono, monospace",
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    140,
+    240,
+    14.16,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    140,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "0 (130.00)",
+    64,
+    136,
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    154.16,
+    240,
+    8.76,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    154.16,
+  ],
+  [
+    "lineTo",
+    300,
+    154.16,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "0.236 (122.92)",
+    64,
+    150.16,
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    162.92,
+    240,
+    7.08,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    162.92,
+  ],
+  [
+    "lineTo",
+    300,
+    162.92,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "0.382 (118.54)",
+    64,
+    158.92,
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    170,
+    240,
+    7.08,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    170,
+  ],
+  [
+    "lineTo",
+    300,
+    170,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "0.5 (115.00)",
+    64,
+    166,
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    177.08,
+    240,
+    10.08,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    177.08,
+  ],
+  [
+    "lineTo",
+    300,
+    177.08,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "0.618 (111.46)",
+    64,
+    173.08,
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "fillRect",
+    60,
+    187.16,
+    240,
+    12.84,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    187.16,
+  ],
+  [
+    "lineTo",
+    300,
+    187.16,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "0.786 (106.42)",
+    64,
+    183.16,
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    200,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "fillText",
+    "1 (100.00)",
+    64,
+    196,
+  ],
+  [
+    "setLineDash",
+    [
+      3,
+      3,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "lineTo",
+    540,
+    170,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > trendline with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > trendline with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > triangle with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > triangle with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "save",
+  ],
+  [
+    "set fillStyle",
+    "rgba(41, 98, 255, 0.14)",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "lineTo",
+    540,
+    170,
+  ],
+  [
+    "closePath",
+  ],
+  [
+    "fill",
+  ],
+  [
+    "restore",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    200,
+  ],
+  [
+    "lineTo",
+    300,
+    140,
+  ],
+  [
+    "lineTo",
+    540,
+    170,
+  ],
+  [
+    "closePath",
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > vertical_line with a single anchor 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    0,
+  ],
+  [
+    "lineTo",
+    60,
+    400,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;
+
+exports[`renderOneDrawing canvas calls > vertical_line with full anchors 1`] = `
+[
+  [
+    "save",
+  ],
+  [
+    "set strokeStyle",
+    "#2962ff",
+  ],
+  [
+    "set fillStyle",
+    "#2962ff",
+  ],
+  [
+    "set lineWidth",
+    2,
+  ],
+  [
+    "set lineCap",
+    "round",
+  ],
+  [
+    "set lineJoin",
+    "round",
+  ],
+  [
+    "setLineDash",
+    [
+      6,
+      4,
+    ],
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "moveTo",
+    60,
+    0,
+  ],
+  [
+    "lineTo",
+    60,
+    400,
+  ],
+  [
+    "stroke",
+  ],
+  [
+    "restore",
+  ],
+]
+`;

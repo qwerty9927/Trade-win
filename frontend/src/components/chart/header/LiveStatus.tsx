@@ -1,4 +1,4 @@
-import type { LiveStatus as Status } from "@/components/chart/useLiveFeed";
+import type { LiveStatus as Status } from "@/components/chart/hooks/useLiveFeed";
 
 const TONE: Record<Status, string> = {
   live: "bg-up",

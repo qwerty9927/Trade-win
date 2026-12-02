@@ -12,9 +12,9 @@ import {
 } from "lightweight-charts";
 import { useEffect, useRef } from "react";
 
-import { candleOptions, chartOptions, readPalette, withAlpha } from "@/components/chart/chartTheme";
 import { DrawingPrimitive } from "@/components/chart/drawings/DrawingPrimitive";
-import { useDrawingController } from "@/components/chart/drawings/useDrawingController";
+import { useDrawingController } from "@/components/chart/drawings/controller/useDrawingController";
+import { candleOptions, chartOptions, readPalette, withAlpha } from "@/components/chart/price-chart/chartTheme";
 import type {
   ChartDrawing,
   CreateDrawingPayload,
