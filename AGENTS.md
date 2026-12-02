@@ -47,6 +47,11 @@ For standalone functions:
 1. Public functions
 2. Private helper functions
 
+### Control-Flow Blank Line Style
+- Add a blank line before control-flow and resource-management statements (`if`, `elif`, `else`, `for`, `while`, `match`, `try`, `except`, `finally`, `with`) when they separate a logical step from the preceding code.
+- Do not add blank lines between consecutive nested control statements that belong to the same logical block.
+- Keep statements inside the same logical block together without unnecessary blank lines.
+
 ### Layer Responsibilities
 - `api/`: Routes, controllers, request/response schemas
 - `application/`: Services, use cases, ports (Protocols / ABCs)
