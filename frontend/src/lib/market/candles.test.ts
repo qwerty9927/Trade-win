@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Candle } from "@/lib/api/types";
 import { type ChartBar, diffBars, isUpBar, lastBar, toChartBars } from "@/lib/market/candles";
+import type { Candle } from "@/types/market";
 
 const candle = (time: number, close: string): Candle => ({
   time,

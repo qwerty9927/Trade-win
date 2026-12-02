@@ -1,4 +1,4 @@
-import type { Candle } from "@/lib/api/types";
+import type { Candle } from "@/types/market";
 
 /** Numeric OHLCV bar in the shape the chart library expects (time in Unix seconds). */
 export interface ChartBar {

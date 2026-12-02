@@ -1,5 +1,5 @@
-import { getApiBaseUrl } from "@/lib/config";
-import type { ApiResponse, HealthStatus } from "@/lib/api/types";
+import { getApiBaseUrl } from "@/config/env";
+import type { ApiResponse, HealthStatus } from "@/types/api";
 
 export class ApiError extends Error {
   constructor(
