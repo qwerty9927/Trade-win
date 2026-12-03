@@ -8,6 +8,10 @@ import { SHAPE_RENDERERS } from "@/features/drawings/render/shapes";
 import type { DrawingToolId } from "@/features/drawings/types/drawing";
 import type { RenderableDrawing, ToolRenderers } from "@/features/drawings/types/render";
 import type { ScreenPoint } from "@/features/drawings/utils/geometry";
+import {
+  DEFAULT_POSITION_ACCOUNT,
+  type PositionAccount,
+} from "@/features/drawings/utils/positionMath";
 import type { ChartBar } from "@/lib/market/candles";
 import { withAlpha } from "@/lib/utils/color";
 
@@ -32,6 +36,7 @@ export function renderOneDrawing(
   height: number,
   isSelected: boolean,
   isEraseHover: boolean,
+  positionAccount: PositionAccount = DEFAULT_POSITION_ACCOUNT,
 ) {
   if (pts.length === 0) return;
 
@@ -60,6 +65,7 @@ export function renderOneDrawing(
     height,
     strokeColor,
     fillColor,
+    positionAccount,
   });
 
   if (isSelected) drawSelectionHandles(ctx, pts, strokeColor);

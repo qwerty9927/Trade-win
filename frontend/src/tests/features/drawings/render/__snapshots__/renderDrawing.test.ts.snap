@@ -2482,7 +2482,7 @@ exports[`renderOneDrawing canvas calls > long_position with full anchors 1`] = `
   [
     "fillRect",
     60,
-    200,
+    170,
     240,
     30,
   ],
@@ -2515,7 +2515,7 @@ exports[`renderOneDrawing canvas calls > long_position with full anchors 1`] = `
   ],
   [
     "measureText",
-    "Long R:R 2.00 (30.0%)",
+    "Target 130.00",
   ],
   [
     "set fillStyle",
@@ -2527,8 +2527,8 @@ exports[`renderOneDrawing canvas calls > long_position with full anchors 1`] = `
   [
     "roundRect",
     66,
-    176,
-    138,
+    117,
+    90,
     20,
     4,
   ],
@@ -2545,9 +2545,101 @@ exports[`renderOneDrawing canvas calls > long_position with full anchors 1`] = `
   ],
   [
     "fillText",
-    "Long R:R 2.00 (30.0%)",
+    "Target 130.00",
     72,
-    186,
+    127,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Stop 115.00",
+  ],
+  [
+    "set fillStyle",
+    "#d93a40",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    66,
+    147,
+    78,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Stop 115.00",
+    72,
+    157,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Long · Stop must be below entry",
+  ],
+  [
+    "set fillStyle",
+    "#d93a40",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    66,
+    190,
+    198,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Long · Stop must be below entry",
+    72,
+    200,
   ],
   [
     "restore",
@@ -3321,7 +3413,7 @@ exports[`renderOneDrawing canvas calls > short_position with full anchors 1`] = 
   [
     "fillRect",
     60,
-    200,
+    140,
     240,
     60,
   ],
@@ -3365,11 +3457,11 @@ exports[`renderOneDrawing canvas calls > short_position with full anchors 1`] = 
   ],
   [
     "measureText",
-    "Short R:R 2.00 (30.0%)",
+    "Target 130.00",
   ],
   [
     "set fillStyle",
-    "#d93a40",
+    "#0f9d84",
   ],
   [
     "beginPath",
@@ -3377,8 +3469,8 @@ exports[`renderOneDrawing canvas calls > short_position with full anchors 1`] = 
   [
     "roundRect",
     66,
-    176,
-    144,
+    117,
+    90,
     20,
     4,
   ],
@@ -3395,9 +3487,101 @@ exports[`renderOneDrawing canvas calls > short_position with full anchors 1`] = 
   ],
   [
     "fillText",
-    "Short R:R 2.00 (30.0%)",
+    "Target 130.00",
     72,
-    186,
+    127,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Stop 115.00",
+  ],
+  [
+    "set fillStyle",
+    "#d93a40",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    66,
+    147,
+    78,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Stop 115.00",
+    72,
+    157,
+  ],
+  [
+    "restore",
+  ],
+  [
+    "save",
+  ],
+  [
+    "set font",
+    "11px Inter, system-ui, sans-serif",
+  ],
+  [
+    "measureText",
+    "Short · Target must be below entry",
+  ],
+  [
+    "set fillStyle",
+    "#d93a40",
+  ],
+  [
+    "beginPath",
+  ],
+  [
+    "roundRect",
+    66,
+    190,
+    216,
+    20,
+    4,
+  ],
+  [
+    "fill",
+  ],
+  [
+    "set fillStyle",
+    "#ffffff",
+  ],
+  [
+    "set textBaseline",
+    "middle",
+  ],
+  [
+    "fillText",
+    "Short · Target must be below entry",
+    72,
+    200,
   ],
   [
     "restore",

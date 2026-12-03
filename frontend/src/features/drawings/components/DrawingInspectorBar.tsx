@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 
+import { PositionAccountFields } from "@/features/drawings/components/PositionAccountFields";
 import type {
   ChartDrawing,
   DrawingLineStyle,
+  DrawingToolId,
   UpdateDrawingPayload,
 } from "@/features/drawings/types/drawing";
+import type { PositionAccount } from "@/features/drawings/utils/positionMath";
 import { getToolDefinition } from "@/features/drawings/utils/toolCatalog";
 
 interface Props {
@@ -16,7 +19,11 @@ interface Props {
   readonly onUpdate: (id: string, payload: UpdateDrawingPayload) => Promise<ChartDrawing | null>;
   readonly onDelete: (id: string) => Promise<void>;
   readonly onClose: () => void;
+  readonly positionAccount: PositionAccount;
+  readonly onChangePositionAccount: (next: PositionAccount) => void;
 }
+
+const POSITION_TOOLS: ReadonlySet<DrawingToolId> = new Set(["long_position", "short_position"]);
 
 const SWATCHES = ["#2962ff", "#0f9d84", "#d93a40", "#f2b53b", "#7b61ff", "#646c7c"] as const;
 const WIDTHS = [1, 2, 3, 4, 6] as const;
@@ -30,6 +37,8 @@ export function DrawingInspectorBar({
   onUpdate,
   onDelete,
   onClose,
+  positionAccount,
+  onChangePositionAccount,
 }: Props) {
   const [labelDraft, setLabelDraft] = useState(drawing.label ?? "");
   const def = getToolDefinition(drawing.tool);
@@ -51,6 +60,13 @@ export function DrawingInspectorBar({
     >
       <span className="font-medium text-foreground">{def.label}</span>
       <span aria-hidden className="h-4 w-px bg-line" />
+
+      {POSITION_TOOLS.has(drawing.tool) && (
+        <>
+          <PositionAccountFields account={positionAccount} onChange={onChangePositionAccount} />
+          <span aria-hidden className="h-4 w-px bg-line" />
+        </>
+      )}
 
       <div className="flex items-center gap-1" role="group" aria-label="Stroke color">
         {SWATCHES.map((hex) => (

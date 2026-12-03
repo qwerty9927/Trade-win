@@ -14,6 +14,10 @@ import { createTimeCoordAdapter } from "@/features/drawings/render/timeCoordAdap
 import type { ChartDrawing, DrawingAnchor } from "@/features/drawings/types/drawing";
 import type { RenderableDrawing } from "@/features/drawings/types/render";
 import { type ScreenPoint, projectTimeToX } from "@/features/drawings/utils/geometry";
+import {
+  DEFAULT_POSITION_ACCOUNT,
+  type PositionAccount,
+} from "@/features/drawings/utils/positionMath";
 import type { ChartBar } from "@/lib/market/candles";
 
 export type DraftDrawing = RenderableDrawing;
@@ -25,6 +29,7 @@ export interface PrimitiveRenderState {
   readonly selectedId: string | null;
   readonly hoveredId: string | null;
   readonly eraserActive: boolean;
+  readonly positionAccount: PositionAccount;
 }
 
 const DEFAULT_RENDER_STATE: PrimitiveRenderState = {
@@ -34,6 +39,7 @@ const DEFAULT_RENDER_STATE: PrimitiveRenderState = {
   selectedId: null,
   hoveredId: null,
   eraserActive: false,
+  positionAccount: DEFAULT_POSITION_ACCOUNT,
 };
 
 class DrawingPaneRenderer implements IPrimitivePaneRenderer {
@@ -76,6 +82,7 @@ class DrawingPaneRenderer implements IPrimitivePaneRenderer {
           mediaSize.height,
           drawing.id === this.state.selectedId,
           this.state.eraserActive && drawing.id === this.state.hoveredId,
+          this.state.positionAccount,
         );
       }
 
@@ -94,6 +101,7 @@ class DrawingPaneRenderer implements IPrimitivePaneRenderer {
           mediaSize.height,
           true,
           false,
+          this.state.positionAccount,
         );
       }
     });

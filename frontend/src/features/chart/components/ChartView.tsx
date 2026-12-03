@@ -7,6 +7,7 @@ import { ChartError, ChartSkeleton } from "@/features/chart/components/overlays/
 import { Legend } from "@/features/chart/components/overlays/Legend";
 import { ReconnectBanner } from "@/features/chart/components/overlays/ReconnectBanner";
 import { PriceChart } from "@/features/chart/components/price-chart/PriceChart";
+import { type SidePanelTab, SidePanelTabs } from "@/features/chart/components/SidePanelTabs";
 import { useLiveBars } from "@/features/chart/hooks/useLiveBars";
 import { useLiveFeed } from "@/features/chart/hooks/useLiveFeed";
 import { useMarketData } from "@/features/chart/hooks/useMarketData";
@@ -18,9 +19,13 @@ import {
   FavoritesFloatingBar,
   useDrawingFavorites,
   useDrawingsStore,
+  plannedPositionOf,
+  usePositionAccount,
   writeFavorites,
+  writePositionAccount,
 } from "@/features/drawings";
 import { QuoteCard, SymbolPicker, WatchlistPanel } from "@/features/markets";
+import { PnlCalculatorPanel } from "@/features/pnl";
 import { useNow } from "@/hooks/useNow";
 import { type ChartBar, lastBar } from "@/lib/market/candles";
 import { chartHref } from "@/lib/market/chartParams";
@@ -43,6 +48,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
   const [hovered, setHovered] = useState<ChartBar | null>(null);
 
   const [activeToolId, setActiveToolId] = useState<AnyRailToolId>("cursor_cross");
+  const [sideTab, setSideTab] = useState<SidePanelTab>("watchlist");
   const [lastCursorToolId, setLastCursorToolId] = useState<AnyRailToolId>("cursor_cross");
   const [showFavoritesBar, setShowFavoritesBar] = useState(true);
   const [valuesTooltipOnLongPress, setValuesTooltipOnLongPress] = useState(true);
@@ -51,6 +57,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
   const cancelDraftRef = useRef<() => void>(() => {});
 
   const favorites = useDrawingFavorites();
+  const positionAccount = usePositionAccount();
 
   const { data, retry } = useMarketData(symbol, interval);
   const { bars, onTrade } = useLiveBars(data.status === "ready" ? data.bars : null, interval);
@@ -74,6 +81,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
 
   const selectedDrawing =
     drawingsStore.drawings.find((d) => d.id === selectedDrawingId) ?? null;
+  const lastPrice = stats ? Number(stats.last) : (latest?.close ?? null);
 
   useEffect(() => {
     window.history.replaceState(null, "", chartHref({ symbol, interval }));
@@ -252,6 +260,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                   onDeleteDrawing={drawingsStore.remove}
                   onRequestAnnotationEdit={handleRequestAnnotationEdit}
                   onRegisterCancelDraft={handleRegisterCancelDraft}
+                  positionAccount={positionAccount}
                 />
                 {showFavoritesBar && favorites.length > 0 && (
                   <FavoritesFloatingBar
@@ -268,6 +277,8 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                     onSetEditingLabel={setIsEditingLabel}
                     onUpdate={drawingsStore.update}
                     onDelete={drawingsStore.remove}
+                    positionAccount={positionAccount}
+                    onChangePositionAccount={writePositionAccount}
                     onClose={() => {
                       setSelectedDrawingId(null);
                       setIsEditingLabel(false);
@@ -315,12 +326,40 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
         </main>
 
         <aside className="hidden w-80 shrink-0 flex-col border-l border-line bg-surface md:flex">
-          <WatchlistPanel
-            current={symbol}
-            markets={markets}
-            marketsError={marketsError}
-            onSelect={selectSymbol}
-          />
+          <SidePanelTabs value={sideTab} onChange={setSideTab} />
+          {/* Both panels stay mounted so switching tabs keeps calculator inputs and loaded watchlists. */}
+          <div
+            id="side-panel-watchlist"
+            role="tabpanel"
+            aria-labelledby="side-tab-watchlist"
+            hidden={sideTab !== "watchlist"}
+            className="min-h-0 flex-1 flex-col data-[shown]:flex"
+            data-shown={sideTab === "watchlist" || undefined}
+          >
+            <WatchlistPanel
+              current={symbol}
+              markets={markets}
+              marketsError={marketsError}
+              onSelect={selectSymbol}
+            />
+          </div>
+          <div
+            id="side-panel-pnl"
+            role="tabpanel"
+            aria-labelledby="side-tab-pnl"
+            hidden={sideTab !== "pnl"}
+            className="min-h-0 flex-1 flex-col data-[shown]:flex"
+            data-shown={sideTab === "pnl" || undefined}
+          >
+            <PnlCalculatorPanel
+              key={symbol}
+              symbol={symbol}
+              priceIncrement={market?.price_increment}
+              lastPrice={lastPrice}
+              defaultFeeRatePct={positionAccount.feeRatePct}
+              plannedPosition={selectedDrawing ? plannedPositionOf(selectedDrawing) : null}
+            />
+          </div>
           <QuoteCard symbol={symbol} market={market} stats={stats} />
         </aside>
       </div>

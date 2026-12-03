@@ -19,6 +19,7 @@ import {
   type CreateDrawingPayload,
   DrawingPrimitive,
   isCursorTool,
+  type PositionAccount,
   type UpdateDrawingPayload,
   useDrawingController,
 } from "@/features/drawings";
@@ -55,6 +56,7 @@ interface PriceChartProps {
   readonly onDeleteDrawing: (id: string) => Promise<void>;
   readonly onRequestAnnotationEdit: (drawingId: string) => void;
   readonly onRegisterCancelDraft: (fn: () => void) => void;
+  readonly positionAccount: PositionAccount;
 }
 
 function candlePoint({ time, open, high, low, close }: ChartBar) {
@@ -86,6 +88,7 @@ export function PriceChart({
   onDeleteDrawing,
   onRequestAnnotationEdit,
   onRegisterCancelDraft,
+  positionAccount,
 }: PriceChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ChartApi | null>(null);
@@ -155,6 +158,7 @@ export function PriceChart({
     onUpdateDrawing,
     onDeleteDrawing,
     onRequestAnnotationEdit,
+    positionAccount,
   });
 
   useEffect(() => {

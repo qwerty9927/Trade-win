@@ -208,6 +208,7 @@ function moveDrag(
     return deps.screenToAnchor({ x: basePt.x + dx, y: basePt.y + dy }) ?? orig;
   });
   bridge.primitive.setState({
+    ...bridge.primitive.state,
     bars: deps.refs.bars.current,
     drawings: deps.refs.drawings.current.map((d) =>
       d.id === drag.drawingId ? { ...d, anchors: nextAnchors } : d,
