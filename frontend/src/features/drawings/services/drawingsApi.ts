@@ -5,16 +5,34 @@ import type {
 } from "@/features/drawings/types/drawing";
 import { isApiResponse } from "@/lib/api/backendClient";
 import { MarketRequestError } from "@/lib/api/browserClient";
+import type { PageMeta } from "@/types/api";
 
 type FetchLike = typeof fetch;
 
+interface DrawingEnvelope<T> {
+  readonly data: T;
+  readonly meta: PageMeta | null;
+}
+
 const enc = encodeURIComponent;
+
+/** Safety cap so a misbehaving backend can never make the list load loop forever. */
+const MAX_DRAWING_PAGES = 100;
 
 async function sendDrawingRequest<T>(
   url: string,
   init: RequestInit,
   fetchImpl: FetchLike = fetch,
 ): Promise<T> {
+  const { data } = await sendDrawingEnvelope<T>(url, init, fetchImpl);
+  return data;
+}
+
+async function sendDrawingEnvelope<T>(
+  url: string,
+  init: RequestInit,
+  fetchImpl: FetchLike = fetch,
+): Promise<DrawingEnvelope<T>> {
   let response: Response;
   try {
     response = await fetchImpl(url, {
@@ -27,7 +45,7 @@ async function sendDrawingRequest<T>(
   }
 
   if (response.status === 204) {
-    return undefined as T;
+    return { data: undefined as T, meta: null };
   }
 
   const body: unknown = await response.json().catch(() => null);
@@ -37,22 +55,44 @@ async function sendDrawingRequest<T>(
   if (!response.ok || !body.success || body.data === null) {
     throw new MarketRequestError(body.error ?? `Request failed (${response.status})`, response.status);
   }
-  return body.data as T;
+  return { data: body.data as T, meta: body.meta };
 }
 
-export function fetchDrawings(
+/**
+ * Loads every drawing of `productId`, following pages until `meta.total` is reached,
+ * so the list always covers the same drawings as the bulk show/hide and clear endpoints.
+ */
+export async function fetchDrawings(
   productId: string,
   interval?: string | null,
   signal?: AbortSignal,
   fetchImpl?: FetchLike,
 ): Promise<ChartDrawing[]> {
+  const collected: ChartDrawing[][] = [];
+  let loaded = 0;
+
+  for (let page = 1; page <= MAX_DRAWING_PAGES; page += 1) {
+    const { data, meta } = await sendDrawingEnvelope<ChartDrawing[]>(
+      drawingsPageUrl(productId, interval, page),
+      { method: "GET", signal },
+      fetchImpl,
+    );
+    collected.push(data);
+    loaded += data.length;
+    if (data.length === 0 || meta === null || loaded >= meta.total) break;
+  }
+  return collected.flat();
+}
+
+function drawingsPageUrl(
+  productId: string,
+  interval: string | null | undefined,
+  page: number,
+): string {
   const params = new URLSearchParams({ product_id: productId });
   if (interval) params.set("interval", interval);
-  return sendDrawingRequest<ChartDrawing[]>(
-    `/api/drawings?${params.toString()}`,
-    { method: "GET", signal },
-    fetchImpl,
-  );
+  if (page > 1) params.set("page", String(page));
+  return `/api/drawings?${params.toString()}`;
 }
 
 export function createDrawing(

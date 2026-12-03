@@ -168,8 +168,9 @@ export function useDrawingsStore(symbol: string): DrawingsStore {
     async (visible: boolean): Promise<boolean> => {
       const outcome = await runOptimistic(
         (items) => items.map((d) => (d.visible === visible ? d : { ...d, visible })),
-        () => setDrawingsVisibility(symbol, visible),
+        () => setVisibilityAndReload(symbol, visible),
         "Failed to update drawings visibility",
+        (items, fresh) => fresh ?? items,
       );
       return outcome.ok;
     },
@@ -199,4 +200,21 @@ export function useDrawingsStore(symbol: string): DrawingsStore {
     clearAll,
     clearError,
   };
+}
+
+/**
+ * Applies the bulk visibility change, then reloads the list so `updated_at` and any
+ * drawings changed elsewhere match the server. The change itself has already been
+ * saved, so a failed reload keeps the optimistic list (`null`) instead of rolling back.
+ */
+async function setVisibilityAndReload(
+  symbol: string,
+  visible: boolean,
+): Promise<readonly ChartDrawing[] | null> {
+  await setDrawingsVisibility(symbol, visible);
+  try {
+    return await fetchDrawings(symbol);
+  } catch {
+    return null;
+  }
 }

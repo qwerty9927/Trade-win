@@ -13,7 +13,10 @@ import {
   getToolDefinition,
   matchToolShortcut,
 } from "@/features/drawings/utils/toolCatalog";
-import { summarizeDrawingVisibility } from "@/features/drawings/utils/visibility";
+import {
+  describeHideAllAction,
+  summarizeDrawingVisibility,
+} from "@/features/drawings/utils/visibility";
 
 interface Props {
   readonly symbol: string;
@@ -77,6 +80,7 @@ export function DrawingRail({
   const activeDef = getToolDefinition(activeToolId);
   const favoriteSet = new Set(favorites);
   const summary = summarizeDrawingVisibility(drawings);
+  const hideAllTitle = describeHideAllAction(summary, symbol);
   const confirmingClear = confirmingSymbol === symbol;
 
   useEffect(() => {
@@ -205,13 +209,7 @@ export function DrawingRail({
         <div aria-hidden="true" className="my-0.5 h-px w-7 bg-line" />
 
         <label
-          title={
-            drawings.length === 0
-              ? `No drawings on ${symbol}`
-              : summary.allHidden
-                ? `Show all drawings (${symbol})`
-                : `Hide all drawings (${symbol})`
-          }
+          title={hideAllTitle}
           className={`flex h-[38px] w-[38px] flex-col items-center justify-center gap-0.5 rounded-md text-[9px] font-medium transition-colors ${
             drawings.length === 0 || drawingsSaving
               ? "cursor-not-allowed text-muted opacity-40"

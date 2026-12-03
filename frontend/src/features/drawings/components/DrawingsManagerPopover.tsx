@@ -7,6 +7,7 @@ import type { ChartDrawing } from "@/features/drawings/types/drawing";
 import { getToolDefinition } from "@/features/drawings/utils/toolCatalog";
 import {
   type DrawingVisibilitySummary,
+  describeHideAllAction,
   formatDrawingRowDetail,
 } from "@/features/drawings/utils/visibility";
 
@@ -75,6 +76,7 @@ export function DrawingsManagerPopover({
       </div>
 
       <label
+        title={describeHideAllAction(summary, symbol)}
         className={`flex items-center justify-between border-b border-line px-3 py-2 text-xs ${
           drawings.length === 0 || saving
             ? "cursor-not-allowed opacity-50"

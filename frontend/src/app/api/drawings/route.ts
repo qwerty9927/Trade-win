@@ -17,11 +17,16 @@ export async function GET(request: Request): Promise<Response> {
   if (rawInterval && !isInterval(rawInterval)) {
     return failure(422, "interval: unsupported");
   }
+  const rawPage = searchParams.get("page");
+  if (rawPage !== null && !isPositiveInteger(rawPage)) {
+    return failure(422, "page: must be a positive integer");
+  }
   const params = new URLSearchParams({
     product_id: productId,
     limit: String(DEFAULT_DRAWINGS_LIMIT),
   });
   if (rawInterval) params.set("interval", rawInterval);
+  if (rawPage !== null) params.set("page", rawPage);
   return proxyGet(`/drawings?${params.toString()}`);
 }
 
@@ -70,4 +75,8 @@ export async function DELETE(request: Request): Promise<Response> {
   return proxyRequest(`/drawings?product_id=${encodeURIComponent(productId)}`, {
     method: "DELETE",
   });
+}
+
+function isPositiveInteger(raw: string): boolean {
+  return /^[1-9]\d{0,5}$/.test(raw);
 }

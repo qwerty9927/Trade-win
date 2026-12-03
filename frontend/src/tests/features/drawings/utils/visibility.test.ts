@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ChartDrawing } from "@/features/drawings/types/drawing";
 import {
+  describeHideAllAction,
   formatDrawingRowDetail,
   summarizeDrawingVisibility,
 } from "@/features/drawings/utils/visibility";
@@ -64,6 +65,24 @@ describe("summarizeDrawingVisibility", () => {
       allHidden: true,
       someHidden: false,
     });
+  });
+});
+
+describe("describeHideAllAction", () => {
+  it("says what clicking the hide-all checkbox will do in each state", () => {
+    const describeFor = (visible: boolean[]) =>
+      describeHideAllAction(
+        summarizeDrawingVisibility(visible.map((v) => ({ visible: v }))),
+        "BTC-USD",
+      );
+
+    expect(describeFor([])).toBe("No drawings on BTC-USD");
+    expect(describeFor([true, true])).toBe("Hide all 2 drawings (BTC-USD)");
+    expect(describeFor([true, false, true])).toBe(
+      "1 of 3 hidden. Click to hide the other 2 (BTC-USD)",
+    );
+    expect(describeFor([false, false])).toBe("Show all 2 drawings (BTC-USD)");
+    expect(describeFor([true])).toBe("Hide all 1 drawing (BTC-USD)");
   });
 });
 

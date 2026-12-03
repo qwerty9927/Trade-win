@@ -29,6 +29,56 @@ describe("drawings client", () => {
     ]);
   });
 
+  it("follows pages until every drawing reported by meta.total is loaded", async () => {
+    const page = (ids: string[], pageNo: number, total: number) =>
+      envelope(200, {
+        success: true,
+        data: ids.map((id) => ({ id })),
+        error: null,
+        meta: { total, page: pageNo, limit: 2 },
+      });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(page(["a", "b"], 1, 5))
+      .mockResolvedValueOnce(page(["c", "d"], 2, 5))
+      .mockResolvedValueOnce(page(["e"], 3, 5));
+
+    const drawings = await fetchDrawings("BTC-USD", null, undefined, fetchMock);
+
+    expect(drawings.map((d) => d.id)).toEqual(["a", "b", "c", "d", "e"]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/drawings?product_id=BTC-USD",
+      "/api/drawings?product_id=BTC-USD&page=2",
+      "/api/drawings?product_id=BTC-USD&page=3",
+    ]);
+  });
+
+  it("stops paging when a page comes back empty", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        envelope(200, {
+          success: true,
+          data: [{ id: "a" }],
+          error: null,
+          meta: { total: 3, page: 1, limit: 1 },
+        }),
+      )
+      .mockResolvedValueOnce(
+        envelope(200, {
+          success: true,
+          data: [],
+          error: null,
+          meta: { total: 3, page: 2, limit: 1 },
+        }),
+      );
+
+    const drawings = await fetchDrawings("BTC-USD", null, undefined, fetchMock);
+
+    expect(drawings.map((d) => d.id)).toEqual(["a"]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("creates, patches, deletes, and clears drawings", async () => {
     const sample = { id: "d1", product_id: "BTC-USD", tool: "trendline" };
     const fetchMock = vi
