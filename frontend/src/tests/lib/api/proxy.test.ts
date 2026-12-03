@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { failure, proxyGet, proxyRequest } from "@/lib/api/proxy";
+import { failure, proxyGet, proxyJson, proxyRequest } from "@/lib/api/proxy";
 
 const BACKEND = "http://localhost:8000/api/v1";
 
@@ -48,5 +48,41 @@ describe("failure", () => {
       error: "bad",
       meta: null,
     });
+  });
+});
+
+describe("proxyJson", () => {
+  it("returns 400 for malformed JSON and forwards valid JSON payloads", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json({ success: true, data: { id: "1" }, error: null, meta: null }, { status: 201 }),
+    );
+
+    const bad = await proxyJson(
+      "/watchlists",
+      "POST",
+      new Request("http://localhost:3000/api/watchlists", { method: "POST", body: "{bad" }),
+      fetchMock,
+    );
+    const ok = await proxyJson(
+      "/watchlists",
+      "POST",
+      new Request("http://localhost:3000/api/watchlists", {
+        method: "POST",
+        body: JSON.stringify({ name: "Core" }),
+      }),
+      fetchMock,
+    );
+
+    expect(bad.status).toBe(400);
+    expect(ok.status).toBe(201);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${BACKEND}/watchlists`,
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ name: "Core" }),
+      }),
+    );
   });
 });

@@ -7,6 +7,7 @@ import {
   fetchStats,
   fetchWatchlists,
   isAbort,
+  sendRequest,
 } from "@/lib/api/browserClient";
 
 const envelope = (status: number, body: unknown) =>
@@ -48,6 +49,12 @@ describe("fetchData", () => {
     await expect(fetchData("/api/x", undefined, fetchMock)).rejects.toBe(abort);
     expect(isAbort(abort)).toBe(true);
     expect(isAbort(new Error("x"))).toBe(false);
+  });
+
+  it("handles 204 No Content in sendRequest", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+
+    await expect(sendRequest("/api/watchlists/1", { method: "DELETE" }, fetchMock)).resolves.toBeUndefined();
   });
 });
 
