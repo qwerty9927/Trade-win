@@ -21,12 +21,18 @@ export function olderPageEnd(
   return oldest.time - 1;
 }
 
-/** `loaded` with the page's bars older than `before` in front of it. */
+/**
+ * `loaded` with the page's bars older than everything already loaded in front of it, so an
+ * overlapping request (made before `loaded` caught up) cannot prepend the same bars twice.
+ * `before` is the time the page was requested to end before.
+ */
 export function withOlderPage(
   loaded: readonly ChartBar[],
   page: readonly ChartBar[],
   before: number,
 ): OlderPageResult {
-  const fresh = page.filter((bar) => bar.time < before);
-  return fresh.length === 0 ? { bars: loaded, done: true } : { bars: [...fresh, ...loaded], done: false };
+  if (!page.some((bar) => bar.time < before)) return { bars: loaded, done: true };
+  const oldest = Math.min(before, loaded[0]?.time ?? before);
+  const fresh = page.filter((bar) => bar.time < oldest);
+  return fresh.length === 0 ? { bars: loaded, done: false } : { bars: [...fresh, ...loaded], done: false };
 }

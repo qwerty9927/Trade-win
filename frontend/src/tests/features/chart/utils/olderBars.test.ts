@@ -28,6 +28,15 @@ describe("withOlderPage", () => {
     expect(result.done).toBe(false);
   });
 
+  it("does not prepend a page that was already loaded by an overlapping request", () => {
+    const loaded = [bar(0), bar(60)];
+
+    const result = withOlderPage(loaded, [bar(0), bar(60)], 120);
+
+    expect(result.bars).toBe(loaded);
+    expect(result.done).toBe(false);
+  });
+
   it("is done when the page brings nothing older", () => {
     const loaded = [bar(120)];
 
