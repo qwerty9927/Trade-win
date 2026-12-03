@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 
 import {
+  clearDrawings,
   createDrawing,
   deleteDrawing,
   fetchDrawings,
+  setDrawingsVisibility,
   updateDrawing,
 } from "@/features/drawings/services/drawingsApi";
 import type {
@@ -23,6 +25,8 @@ export interface DrawingsStore {
   readonly create: (payload: CreateDrawingPayload) => Promise<ChartDrawing | null>;
   readonly update: (drawingId: string, payload: UpdateDrawingPayload) => Promise<ChartDrawing | null>;
   readonly remove: (drawingId: string) => Promise<void>;
+  readonly setAllVisible: (visible: boolean) => Promise<boolean>;
+  readonly clearAll: () => Promise<boolean>;
   readonly clearError: () => void;
 }
 
@@ -84,17 +88,47 @@ export function useDrawingsStore(symbol: string): DrawingsStore {
     [symbol],
   );
 
-  const update = useCallback(
-    async (drawingId: string, payload: UpdateDrawingPayload): Promise<ChartDrawing | null> => {
+  const runOptimistic = useCallback(
+    async <T,>(
+      optimisticTransform: (items: readonly ChartDrawing[]) => readonly ChartDrawing[],
+      request: () => Promise<T>,
+      fallbackError: string,
+      reconcile?: (items: readonly ChartDrawing[], result: T) => readonly ChartDrawing[],
+    ): Promise<{ ok: true; value: T } | { ok: false }> => {
       setSaving(true);
       setMutationError(null);
       let snapshot: LoadedDrawings | null = null;
       setLoaded((prev) => {
         snapshot = prev;
         if (!prev || prev.symbol !== symbol) return prev;
-        return {
-          ...prev,
-          items: prev.items.map((d) => {
+        return { ...prev, items: optimisticTransform(prev.items) };
+      });
+      try {
+        const value = await request();
+        if (reconcile) {
+          setLoaded((prev) =>
+            prev && prev.symbol === symbol
+              ? { ...prev, items: reconcile(prev.items, value) }
+              : prev,
+          );
+        }
+        return { ok: true, value };
+      } catch (cause: unknown) {
+        if (snapshot) setLoaded(snapshot);
+        setMutationError(cause instanceof Error ? cause.message : fallbackError);
+        return { ok: false };
+      } finally {
+        setSaving(false);
+      }
+    },
+    [symbol],
+  );
+
+  const update = useCallback(
+    async (drawingId: string, payload: UpdateDrawingPayload): Promise<ChartDrawing | null> => {
+      const outcome = await runOptimistic(
+        (items) =>
+          items.map((d) => {
             if (d.id !== drawingId) return d;
             const nextLabel = payload.clear_label
               ? null
@@ -110,50 +144,59 @@ export function useDrawingsStore(symbol: string): DrawingsStore {
               visible: payload.visible ?? d.visible,
             };
           }),
-        };
-      });
-      try {
-        const updated = await updateDrawing(drawingId, payload);
-        setLoaded((prev) =>
-          prev && prev.symbol === symbol
-            ? { ...prev, items: prev.items.map((d) => (d.id === drawingId ? updated : d)) }
-            : prev,
-        );
-        return updated;
-      } catch (cause: unknown) {
-        if (snapshot) setLoaded(snapshot);
-        setMutationError(cause instanceof Error ? cause.message : "Failed to update drawing");
-        return null;
-      } finally {
-        setSaving(false);
-      }
+        () => updateDrawing(drawingId, payload),
+        "Failed to update drawing",
+        (items, updated) => items.map((d) => (d.id === drawingId ? updated : d)),
+      );
+      return outcome.ok ? outcome.value : null;
     },
-    [symbol],
+    [runOptimistic],
   );
 
   const remove = useCallback(
     async (drawingId: string): Promise<void> => {
-      setSaving(true);
-      setMutationError(null);
-      let snapshot: LoadedDrawings | null = null;
-      setLoaded((prev) => {
-        snapshot = prev;
-        if (!prev || prev.symbol !== symbol) return prev;
-        return { ...prev, items: prev.items.filter((d) => d.id !== drawingId) };
-      });
-      try {
-        await deleteDrawing(drawingId);
-      } catch (cause: unknown) {
-        if (snapshot) setLoaded(snapshot);
-        setMutationError(cause instanceof Error ? cause.message : "Failed to delete drawing");
-      } finally {
-        setSaving(false);
-      }
+      await runOptimistic(
+        (items) => items.filter((d) => d.id !== drawingId),
+        () => deleteDrawing(drawingId),
+        "Failed to delete drawing",
+      );
     },
-    [symbol],
+    [runOptimistic],
   );
+
+  const setAllVisible = useCallback(
+    async (visible: boolean): Promise<boolean> => {
+      const outcome = await runOptimistic(
+        (items) => items.map((d) => (d.visible === visible ? d : { ...d, visible })),
+        () => setDrawingsVisibility(symbol, visible),
+        "Failed to update drawings visibility",
+      );
+      return outcome.ok;
+    },
+    [runOptimistic, symbol],
+  );
+
+  const clearAll = useCallback(async (): Promise<boolean> => {
+    const outcome = await runOptimistic(
+      () => [],
+      () => clearDrawings(symbol),
+      "Failed to remove all drawings",
+    );
+    return outcome.ok;
+  }, [runOptimistic, symbol]);
 
   const clearError = useCallback(() => setMutationError(null), []);
 
-  return { drawings, loading, saving, error, create, update, remove, clearError };
+  return {
+    drawings,
+    loading,
+    saving,
+    error,
+    create,
+    update,
+    remove,
+    setAllVisible,
+    clearAll,
+    clearError,
+  };
 }

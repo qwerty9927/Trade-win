@@ -5,6 +5,7 @@ import {
   createDrawing,
   deleteDrawing,
   fetchDrawings,
+  setDrawingsVisibility,
   updateDrawing,
 } from "@/features/drawings/services/drawingsApi";
 import { MarketRequestError } from "@/lib/api/browserClient";
@@ -56,6 +57,39 @@ describe("drawings client", () => {
     });
     await expect(deleteDrawing("d1", fetchMock)).resolves.toBeUndefined();
     await expect(clearDrawings("BTC-USD", fetchMock)).resolves.toEqual({ deleted: 2 });
+  });
+
+  it("bulk updates drawing visibility for a product", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(ok({ updated: 3, visible: false }))
+      .mockResolvedValueOnce(ok({ updated: 3, visible: true }));
+
+    await expect(setDrawingsVisibility("BTC-USD", false, fetchMock)).resolves.toEqual({
+      updated: 3,
+      visible: false,
+    });
+    await expect(setDrawingsVisibility("BTC-USD", true, fetchMock)).resolves.toEqual({
+      updated: 3,
+      visible: true,
+    });
+
+    expect(fetchMock.mock.calls).toEqual([
+      [
+        "/api/drawings?product_id=BTC-USD",
+        expect.objectContaining({
+          method: "PATCH",
+          body: JSON.stringify({ visible: false }),
+        }),
+      ],
+      [
+        "/api/drawings?product_id=BTC-USD",
+        expect.objectContaining({
+          method: "PATCH",
+          body: JSON.stringify({ visible: true }),
+        }),
+      ],
+    ]);
   });
 
   it("throws MarketRequestError on API failure", async () => {

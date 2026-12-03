@@ -104,3 +104,19 @@ export function clearDrawings(
     fetchImpl,
   );
 }
+
+export function setDrawingsVisibility(
+  productId: string,
+  visible: boolean,
+  fetchImpl?: FetchLike,
+): Promise<{ updated: number; visible: boolean }> {
+  return sendDrawingRequest<{ updated: number; visible: boolean }>(
+    `/api/drawings?product_id=${enc(productId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visible }),
+    },
+    fetchImpl,
+  );
+}

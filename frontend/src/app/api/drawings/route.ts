@@ -41,6 +41,26 @@ export async function POST(request: Request): Promise<Response> {
   });
 }
 
+export async function PATCH(request: Request): Promise<Response> {
+  await connection();
+  const productId = normalizeProductId(new URL(request.url).searchParams.get("product_id"));
+  if (!productId) {
+    return failure(422, "product_id: must look like BASE-QUOTE, e.g. BTC-USD");
+  }
+  let rawBody: string;
+  try {
+    rawBody = await request.text();
+    JSON.parse(rawBody);
+  } catch {
+    return failure(400, "Invalid JSON payload");
+  }
+  return proxyRequest(`/drawings?product_id=${encodeURIComponent(productId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: rawBody,
+  });
+}
+
 export async function DELETE(request: Request): Promise<Response> {
   await connection();
   const productId = normalizeProductId(new URL(request.url).searchParams.get("product_id"));
