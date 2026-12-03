@@ -45,6 +45,20 @@ describe("OlderPager", () => {
     expect(onChange).toHaveBeenLastCalledWith([bar(420), bar(480), bar(540)]);
   });
 
+  it("keeps only the newest bars that fit under the cap, then stops", async () => {
+    const { fetchPage, calls } = pagedFetcher();
+    const onChange = vi.fn();
+    const pager = new OlderPager(HISTORY, fetchPage, onChange, 4);
+
+    pager.loadOlder();
+    calls[0].resolve();
+    await flush();
+    pager.loadOlder();
+
+    expect(onChange).toHaveBeenCalledWith([bar(480), bar(540)]);
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+  });
+
   it("sends one request at a time", () => {
     const { fetchPage } = pagedFetcher();
     const pager = new OlderPager(HISTORY, fetchPage, vi.fn(), MAX_BARS);

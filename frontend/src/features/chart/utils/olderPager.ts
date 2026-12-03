@@ -51,9 +51,11 @@ export class OlderPager {
 
   private prepend(page: readonly ChartBar[], before: number): void {
     const result = withOlderPage(this.bars, page, before);
-    this.done = result.done;
+    const room = this.maxBars - this.history.length;
+    const capped = result.bars.length > room;
+    this.done = result.done || capped;
     if (result.bars === this.bars) return;
-    this.bars = result.bars;
-    this.onChange(result.bars);
+    this.bars = capped ? result.bars.slice(-room) : result.bars;
+    this.onChange(this.bars);
   }
 }
