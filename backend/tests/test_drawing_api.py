@@ -52,6 +52,9 @@ class _BrokenDrawingRepository:
     async def delete_for_product(self, product_id: ProductId) -> int:
         raise DatabaseError("secret")
 
+    async def set_visibility_for_product(self, product_id: ProductId, visible: bool) -> int:
+        raise DatabaseError("secret")
+
 
 async def test_create_and_list_drawing_roundtrip() -> None:
     app = build_test_app()
@@ -212,6 +215,83 @@ async def test_delete_single_and_clear_by_product() -> None:
     assert clear_body["data"] == {"deleted": 1}
 
 
+async def test_bulk_visibility_updates_only_matching_product() -> None:
+    app = build_test_app()
+    btc_1 = await _create_drawing(
+        app,
+        {
+            "product_id": "BTC-USD",
+            "tool": "horizontal_line",
+            "anchors": [{"time": 1_700_000_000, "price": "60000"}],
+        },
+    )
+    btc_2 = await _create_drawing(
+        app,
+        {
+            "product_id": "BTC-USD",
+            "tool": "vertical_line",
+            "anchors": [{"time": 1_700_003_600, "price": "60000"}],
+        },
+    )
+    eth_1 = await _create_drawing(
+        app,
+        {
+            "product_id": "ETH-USD",
+            "tool": "horizontal_line",
+            "anchors": [{"time": 1_700_000_000, "price": "3000"}],
+        },
+    )
+
+    hide_status, hide_body = await send_request(
+        app,
+        "PATCH",
+        f"{API}/drawings?product_id=btc-usd",
+        {"visible": False},
+    )
+    assert hide_status == 200
+    assert hide_body["data"] == {"updated": 2, "visible": False}
+
+    _, btc_list = await send_request(app, "GET", f"{API}/drawings?product_id=BTC-USD")
+    _, eth_list = await send_request(app, "GET", f"{API}/drawings?product_id=ETH-USD")
+    assert {item["id"]: item["visible"] for item in btc_list["data"]} == {
+        btc_1["id"]: False,
+        btc_2["id"]: False,
+    }
+    assert {item["id"]: item["visible"] for item in eth_list["data"]} == {eth_1["id"]: True}
+
+    show_status, show_body = await send_request(
+        app,
+        "PATCH",
+        f"{API}/drawings?product_id=BTC-USD",
+        {"visible": True},
+    )
+    assert show_status == 200
+    assert show_body["data"] == {"updated": 2, "visible": True}
+
+    _, btc_after = await send_request(app, "GET", f"{API}/drawings?product_id=BTC-USD")
+    assert all(item["visible"] is True for item in btc_after["data"])
+
+
+async def test_bulk_visibility_rejects_invalid_product_and_extra_fields() -> None:
+    app = build_test_app()
+
+    bad_product_status, _ = await send_request(
+        app,
+        "PATCH",
+        f"{API}/drawings?product_id=bad",
+        {"visible": False},
+    )
+    extra_field_status, _ = await send_request(
+        app,
+        "PATCH",
+        f"{API}/drawings?product_id=BTC-USD",
+        {"visible": False, "locked": True},
+    )
+
+    assert bad_product_status == 422
+    assert extra_field_status == 422
+
+
 async def test_rejects_invalid_drawing_payloads_with_422_envelope() -> None:
     app = build_test_app()
 
@@ -255,6 +335,17 @@ async def test_database_error_returns_503_without_internals() -> None:
     status_code, body = await send_request(app, "GET", f"{API}/drawings?product_id=BTC-USD")
     assert status_code == 503
     assert body == {
+        "success": False,
+        "data": None,
+        "error": "Database unavailable",
+        "meta": None,
+    }
+
+    patch_status, patch_body = await send_request(
+        app, "PATCH", f"{API}/drawings?product_id=BTC-USD", {"visible": False}
+    )
+    assert patch_status == 503
+    assert patch_body == {
         "success": False,
         "data": None,
         "error": "Database unavailable",

@@ -129,6 +129,14 @@ class _RecordingCollection:
     ) -> None:
         self.filters.append(query)
 
+    async def update_many(self, query: dict[str, object], *_args: object, **_kw: object) -> object:
+        self.filters.append(query)
+
+        class _Result:
+            modified_count = 0
+
+        return _Result()
+
 
 class _RecordingDatabase:
     def __init__(self) -> None:
@@ -147,11 +155,25 @@ async def test_reads_only_match_drawings_with_supported_tools() -> None:
     await repo.list_for_product(ProductId.parse("BTC-USD"), Interval.H1, 0, 10)
     await repo.get(oid)
     await repo.update(oid, DrawingChanges(locked=True))
+    await repo.set_visibility_for_product(ProductId.parse("BTC-USD"), False)
 
     supported = {"$in": [tool.value for tool in DrawingTool]}
-    assert len(fake_db.collection.filters) == 6
+    assert len(fake_db.collection.filters) == 7
     assert all(query["tool"] == supported for query in fake_db.collection.filters)
     assert "pitchfork" not in supported["$in"]
+
+
+async def test_bulk_visibility_only_matches_drawings_in_the_other_state() -> None:
+    fake_db = _RecordingDatabase()
+    repo = MongoDrawingRepository(cast(AsyncDatabase[dict[str, object]], fake_db))
+
+    await repo.set_visibility_for_product(ProductId.parse("BTC-USD"), False)
+    await repo.set_visibility_for_product(ProductId.parse("BTC-USD"), True)
+
+    hide_query, show_query = fake_db.collection.filters
+    assert hide_query["visible"] == {"$ne": False}
+    assert show_query["visible"] == {"$ne": True}
+    assert hide_query["product_id"] == "BTC-USD"
 
 
 @pytest.mark.integration

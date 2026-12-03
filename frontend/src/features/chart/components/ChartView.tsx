@@ -127,6 +127,48 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
     setIsEditingLabel(true);
   }, []);
 
+  const handleToggleDrawingVisible = useCallback(
+    (drawingId: string, visible: boolean) => {
+      if (!visible && selectedDrawingId === drawingId) {
+        setSelectedDrawingId(null);
+        setIsEditingLabel(false);
+      }
+      void drawingsStore.update(drawingId, { visible });
+    },
+    [drawingsStore, selectedDrawingId],
+  );
+
+  const handleSetAllVisible = useCallback(
+    (visible: boolean) => {
+      if (!visible) {
+        setSelectedDrawingId(null);
+        setIsEditingLabel(false);
+      }
+      void drawingsStore.setAllVisible(visible);
+    },
+    [drawingsStore],
+  );
+
+  const handleDeleteDrawing = useCallback(
+    (drawingId: string) => {
+      if (selectedDrawingId === drawingId) {
+        setSelectedDrawingId(null);
+        setIsEditingLabel(false);
+      }
+      void drawingsStore.remove(drawingId);
+    },
+    [drawingsStore, selectedDrawingId],
+  );
+
+  const handleClearAllDrawings = useCallback(async () => {
+    const cleared = await drawingsStore.clearAll();
+    if (cleared) {
+      setSelectedDrawingId(null);
+      setIsEditingLabel(false);
+    }
+    return cleared;
+  }, [drawingsStore]);
+
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
       <ChartHeader
@@ -141,6 +183,10 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
 
       <div className="flex min-h-0 flex-1">
         <DrawingRail
+          symbol={symbol}
+          drawings={drawingsStore.drawings}
+          drawingsSaving={drawingsStore.saving}
+          selectedDrawingId={selectedDrawingId}
           activeToolId={activeToolId}
           favorites={favorites}
           showFavoritesBar={showFavoritesBar}
@@ -153,6 +199,14 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
             cancelDraftRef.current();
             setActiveToolId(lastCursorToolId);
           }}
+          onSelectDrawing={(id) => {
+            setSelectedDrawingId(id);
+            if (!id) setIsEditingLabel(false);
+          }}
+          onToggleDrawingVisible={handleToggleDrawingVisible}
+          onSetAllVisible={handleSetAllVisible}
+          onDeleteDrawing={handleDeleteDrawing}
+          onClearAllDrawings={handleClearAllDrawings}
         />
 
         <main className="flex min-w-0 flex-1 flex-col">

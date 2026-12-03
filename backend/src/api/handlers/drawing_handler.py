@@ -11,6 +11,8 @@ from api.dto.drawing import (
     DrawingListQuery,
     DrawingRead,
     DrawingUpdate,
+    DrawingVisibilityRead,
+    DrawingVisibilityUpdate,
 )
 from api.state import get_create_drawing, get_drawing_service
 from application.services.drawing_service import DrawingService
@@ -58,6 +60,17 @@ async def clear_drawings(
     """Delete all drawings for `product_id`."""
     deleted = await service.delete_for_product(query.to_domain())
     return ApiResponse.ok(DrawingClearRead(deleted=deleted))
+
+
+@router.patch("", response_model=ApiResponse[DrawingVisibilityRead])
+async def set_drawings_visibility(
+    query: _DrawingClearQueryDep,
+    payload: DrawingVisibilityUpdate,
+    service: _DrawingServiceDep,
+) -> ApiResponse[DrawingVisibilityRead]:
+    """Show or hide all drawings for `product_id`."""
+    updated = await service.set_visibility_for_product(query.to_domain(), payload.visible)
+    return ApiResponse.ok(DrawingVisibilityRead(updated=updated, visible=payload.visible))
 
 
 @router.get("/{drawing_id}", response_model=ApiResponse[DrawingRead])

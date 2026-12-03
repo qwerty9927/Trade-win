@@ -57,3 +57,7 @@ class DrawingService:
     async def delete_for_product(self, product_id: ProductId) -> int:
         """Delete every drawing for `product_id` and return the removed count."""
         return await self._repository.delete_for_product(product_id)
+
+    async def set_visibility_for_product(self, product_id: ProductId, visible: bool) -> int:
+        """Set visibility for every drawing of `product_id` and return the modified count."""
+        return await self._repository.set_visibility_for_product(product_id, visible)
