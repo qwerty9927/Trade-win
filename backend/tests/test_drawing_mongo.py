@@ -163,6 +163,19 @@ async def test_reads_only_match_drawings_with_supported_tools() -> None:
     assert "pitchfork" not in supported["$in"]
 
 
+async def test_bulk_visibility_only_matches_drawings_in_the_other_state() -> None:
+    fake_db = _RecordingDatabase()
+    repo = MongoDrawingRepository(cast(AsyncDatabase[dict[str, object]], fake_db))
+
+    await repo.set_visibility_for_product(ProductId.parse("BTC-USD"), False)
+    await repo.set_visibility_for_product(ProductId.parse("BTC-USD"), True)
+
+    hide_query, show_query = fake_db.collection.filters
+    assert hide_query["visible"] == {"$ne": False}
+    assert show_query["visible"] == {"$ne": True}
+    assert hide_query["product_id"] == "BTC-USD"
+
+
 @pytest.mark.integration
 async def test_mongo_drawing_crud_and_decimal128_roundtrip() -> None:
     async with _with_repository() as repo:

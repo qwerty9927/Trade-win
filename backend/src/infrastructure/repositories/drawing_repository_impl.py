@@ -157,11 +157,19 @@ class MongoDrawingRepository:
         return int(result.deleted_count)
 
     async def set_visibility_for_product(self, product_id: ProductId, visible: bool) -> int:
-        """Set `visible` for every supported drawing of `product_id` and return modified count."""
+        """Set `visible` on supported drawings of `product_id` not already in that state.
+
+        Only drawings whose visibility actually changes are matched, so `updated_at` moves
+        only for them and the returned count is the number of drawings that changed.
+        """
 
         try:
             result = await self._collection.update_many(
-                {"product_id": product_id.value, "tool": _supported_tools()},
+                {
+                    "product_id": product_id.value,
+                    "tool": _supported_tools(),
+                    "visible": {"$ne": visible},
+                },
                 {"$set": {"visible": visible, "updated_at": now_utc_ms()}},
             )
         except PyMongoError as exc:
