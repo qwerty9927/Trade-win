@@ -5,6 +5,7 @@ import {
   type PositionAccount,
   computePositionPlan,
   parsePositionAccount,
+  plannedPositionOf,
   resolvePositionLevels,
 } from "@/features/drawings/utils/positionMath";
 
@@ -31,6 +32,25 @@ describe("resolvePositionLevels", () => {
 
   it("returns null without at least two prices", () => {
     expect(resolvePositionLevels("long", [100])).toBeNull();
+  });
+});
+
+describe("plannedPositionOf", () => {
+  it("reads side and levels from a position drawing and ignores other tools", () => {
+    const anchors = [
+      { time: 1, price: "100" },
+      { time: 2, price: "80" },
+      { time: 3, price: "110" },
+    ];
+
+    expect(plannedPositionOf({ tool: "short_position", anchors })).toEqual({
+      side: "short",
+      entry: 100,
+      target: 80,
+      stop: 110,
+    });
+    expect(plannedPositionOf({ tool: "trendline", anchors })).toBeNull();
+    expect(plannedPositionOf({ tool: "long_position", anchors: anchors.slice(0, 1) })).toBeNull();
   });
 });
 

@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-
+import { NumberInput } from "@/components/ui/NumberInput";
 import {
   type PositionAccount,
   type RiskMode,
@@ -37,14 +36,12 @@ export function PositionAccountFields({ account, onChange }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Position sizing">
       <NumberInput
-        key={`size-${account.accountSize}`}
         id="position-account-size"
         label="Account"
         value={account.accountSize}
         onCommit={(n) => commit("accountSize", n)}
       />
       <NumberInput
-        key={`risk-${account.risk}-${account.riskMode}`}
         id="position-risk"
         label="Risk"
         value={account.risk}
@@ -69,58 +66,11 @@ export function PositionAccountFields({ account, onChange }: Props) {
         ))}
       </div>
       <NumberInput
-        key={`fee-${account.feeRatePct}`}
         id="position-fee-rate"
         label="Fee %"
         value={account.feeRatePct}
         onCommit={(n) => commit("feeRatePct", n)}
       />
     </div>
-  );
-}
-
-type NumberInputProps = {
-  readonly id: string;
-  readonly label: string;
-  readonly value: number;
-  readonly onCommit: (value: number) => boolean;
-};
-
-/** Text-entry number field that commits on blur or Enter and reverts invalid input. */
-function NumberInput({ id, label, value, onCommit }: NumberInputProps) {
-  const [draft, setDraft] = useState(String(value));
-  const [invalid, setInvalid] = useState(false);
-
-  const commitDraft = () => {
-    const parsed = Number(draft.trim());
-    const accepted = draft.trim() !== "" && Number.isFinite(parsed) && onCommit(parsed);
-    if (!accepted) {
-      setDraft(String(value));
-      setInvalid(false);
-    }
-  };
-
-  return (
-    <label htmlFor={id} className="flex items-center gap-1 text-[11px] text-subtle">
-      {label}
-      <input
-        id={id}
-        inputMode="decimal"
-        value={draft}
-        aria-invalid={invalid}
-        onChange={(event) => {
-          const next = event.target.value;
-          setDraft(next);
-          setInvalid(next.trim() !== "" && !Number.isFinite(Number(next)));
-        }}
-        onBlur={commitDraft}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") event.currentTarget.blur();
-        }}
-        className={`w-16 rounded border bg-surface px-1.5 py-0.5 text-right font-mono text-xs text-foreground outline-none focus:border-foreground ${
-          invalid ? "border-down-text" : "border-line"
-        }`}
-      />
-    </label>
   );
 }
