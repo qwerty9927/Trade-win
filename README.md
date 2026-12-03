@@ -101,6 +101,32 @@ latest 5 hours: Coinbase sometimes revises recent minutes, and the stored copy f
 revisions. At most `COLLECTOR_MAX_PRODUCTS` (default 50, max 200) pairs are collected, viewed
 pairs first. Enable it on one instance only. Personal use only (Coinbase Market Data Terms).
 
+## Trade journal
+
+Record your own fills and get realized and unrealized P&L per pair. **Not tax advice:**
+the figures are for your own tracking, and tax rules on cost basis and fees differ by
+country and platform. Background: [docs/research/trading-pnl.md](docs/research/trading-pnl.md).
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/v1/fills` | Record a fill: `trade_id`, `product_id`, `side` (`BUY`/`SELL`), `price`, `size`, `commission` (quote currency), `trade_time`, `trade_type`, `original_trade_id`. Decimals may be sent as strings. 201 when new; 200 when the same trade is sent again; 409 when the `trade_id` is taken by different data |
+| `GET /api/v1/fills?product_id=&page=&limit=` | Fills, newest trade time first |
+| `GET /api/v1/fills/{trade_id}` | One fill |
+| `GET /api/v1/pnl/{product_id}?method=fifo\|average&fee_mode=in_basis\|realized&market_price=` | Position, cost basis, average cost, realized P&L, fees and (with `market_price`) unrealized P&L. `open_lots` lists the remaining FIFO lots |
+
+- **Lots, not a running average.** Every buy is stored as a fill; FIFO and average cost are
+  both computed from the same fills, so switching method needs no migration.
+- **Fees are an explicit setting.** `in_basis` (default, Coinbase consumer style) adds buy
+  fees to the lot cost and subtracts sell fees from proceeds. `realized` (Kraken style) keeps
+  fees out of cost basis and books each fee as a realized loss. Total P&L is the same.
+- **Adjustments.** A `REVERSAL` cancels the fill named by `original_trade_id`; a
+  `CORRECTION` replaces its side, price, size and commission and keeps its trade time.
+- A sell larger than the position at that time makes `/pnl` return 409: record the missing
+  buys first. Money figures are rounded half-even to 8 decimal places.
+- Importing fills from Coinbase is not built yet. `application/ports/fills_importer.py`
+  defines the port for it; an importer would need an API key with `view` permission, kept
+  in an env var.
+
 ## Checks
 
 ```bash
