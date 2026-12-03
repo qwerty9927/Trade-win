@@ -11,6 +11,7 @@ import { type SidePanelTab, SidePanelTabs } from "@/features/chart/components/Si
 import { useLiveBars } from "@/features/chart/hooks/useLiveBars";
 import { useLiveFeed } from "@/features/chart/hooks/useLiveFeed";
 import { useMarketData } from "@/features/chart/hooks/useMarketData";
+import { useOlderBars } from "@/features/chart/hooks/useOlderBars";
 import { tickerToStats } from "@/features/chart/utils/liveFeed";
 import {
   type AnyRailToolId,
@@ -27,7 +28,7 @@ import {
 import { QuoteCard, SymbolPicker, WatchlistPanel } from "@/features/markets";
 import { PnlCalculatorPanel } from "@/features/pnl";
 import { useNow } from "@/hooks/useNow";
-import { type ChartBar, lastBar } from "@/lib/market/candles";
+import { type ChartBar, lastBar, mergeOlderBars } from "@/lib/market/candles";
 import { chartHref } from "@/lib/market/chartParams";
 import type { Interval } from "@/lib/market/intervals";
 import { formatPrice, formatUtcClock } from "@/lib/utils/format";
@@ -60,7 +61,13 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
   const positionAccount = usePositionAccount();
 
   const { data, retry } = useMarketData(symbol, interval);
-  const { bars, onTrade } = useLiveBars(data.status === "ready" ? data.bars : null, interval);
+  const history = data.status === "ready" ? data.bars : null;
+  const { bars: liveBars, onTrade } = useLiveBars(history, interval);
+  const { olderBars, loadOlder } = useOlderBars(symbol, interval, history);
+  const bars = useMemo(
+    () => (liveBars ? mergeOlderBars(olderBars, liveBars) : null),
+    [olderBars, liveBars],
+  );
   const handlers = useMemo(() => ({ onTrade, onResync: retry }), [onTrade, retry]);
   const feed = useLiveFeed(symbol, handlers);
   const drawingsStore = useDrawingsStore(symbol);
@@ -261,6 +268,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                   onRequestAnnotationEdit={handleRequestAnnotationEdit}
                   onRegisterCancelDraft={handleRegisterCancelDraft}
                   positionAccount={positionAccount}
+                  onNeedOlderBars={loadOlder}
                 />
                 {showFavoritesBar && favorites.length > 0 && (
                   <FavoritesFloatingBar

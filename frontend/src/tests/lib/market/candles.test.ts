@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { type ChartBar, diffBars, isUpBar, lastBar, toChartBars } from "@/lib/market/candles";
+import {
+  type ChartBar,
+  diffBars,
+  isUpBar,
+  lastBar,
+  mergeOlderBars,
+  toChartBars,
+} from "@/lib/market/candles";
 import type { Candle } from "@/types/market";
 
 const candle = (time: number, close: string): Candle => ({
@@ -48,10 +55,37 @@ describe("diffBars", () => {
     expect(diffBars([a, b], [a, b, c])).toEqual({ kind: "update", bars: [b, c] });
   });
 
+  it("prepends when older bars were added in front of the same series", () => {
+    expect(diffBars([b, c], [a, b, c])).toEqual({ kind: "prepend", added: 1 });
+    expect(diffBars([c], [a, b, c])).toEqual({ kind: "prepend", added: 2 });
+    expect(diffBars([b, c], [a, { ...b }, c])).toEqual({ kind: "reset" });
+  });
+
   it("resets for new history, a different start, or earlier changes", () => {
     expect(diffBars([], [a])).toEqual({ kind: "reset" });
     expect(diffBars([a, b], [b, c])).toEqual({ kind: "reset" });
     expect(diffBars([a, b, c], [{ ...a }, b, c])).toEqual({ kind: "reset" });
     expect(diffBars([a], [a, b, c])).toEqual({ kind: "reset" });
+  });
+});
+
+describe("mergeOlderBars", () => {
+  const bar = (time: number): ChartBar => ({ time, open: 1, high: 1, low: 1, close: 1, volume: 1 });
+
+  it("keeps only older bars before the current series and reuses current bars", () => {
+    const current = [bar(120), bar(180)];
+    const older = [bar(0), bar(60), bar(120)];
+
+    const merged = mergeOlderBars(older, current);
+
+    expect(merged.map((b) => b.time)).toEqual([0, 60, 120, 180]);
+    expect(merged[2]).toBe(current[0]);
+  });
+
+  it("returns the current series itself when nothing older is loaded", () => {
+    const current = [bar(60)];
+
+    expect(mergeOlderBars([], current)).toBe(current);
+    expect(mergeOlderBars([bar(0)], [])).toEqual([]);
   });
 });

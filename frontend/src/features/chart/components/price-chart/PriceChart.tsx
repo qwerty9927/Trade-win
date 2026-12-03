@@ -6,6 +6,7 @@ import {
   HistogramSeries,
   type IChartApi,
   type ISeriesApi,
+  type LogicalRange,
   type MouseEventParams,
   type UTCTimestamp,
   createChart,
@@ -28,6 +29,8 @@ import { withAlpha } from "@/lib/utils/color";
 import { decimalsFor } from "@/lib/utils/format";
 
 const VISIBLE_BARS = 140;
+/** Ask for older bars once the view scrolls within this many bars of the oldest one. */
+const LOAD_OLDER_WITHIN_BARS = 20;
 const VOLUME_ALPHA = 0.35;
 
 interface ChartApi {
@@ -57,6 +60,8 @@ interface PriceChartProps {
   readonly onRequestAnnotationEdit: (drawingId: string) => void;
   readonly onRegisterCancelDraft: (fn: () => void) => void;
   readonly positionAccount: PositionAccount;
+  /** Called when the view nears the oldest loaded bar, to load an older page. */
+  readonly onNeedOlderBars: () => void;
 }
 
 function candlePoint({ time, open, high, low, close }: ChartBar) {
@@ -89,15 +94,21 @@ export function PriceChart({
   onRequestAnnotationEdit,
   onRegisterCancelDraft,
   positionAccount,
+  onNeedOlderBars,
 }: PriceChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ChartApi | null>(null);
   const barsRef = useRef(bars);
   const onHoverRef = useRef(onHover);
+  const onNeedOlderRef = useRef(onNeedOlderBars);
 
   useEffect(() => {
     onHoverRef.current = onHover;
   }, [onHover]);
+
+  useEffect(() => {
+    onNeedOlderRef.current = onNeedOlderBars;
+  }, [onNeedOlderBars]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -124,6 +135,13 @@ export function PriceChart({
     };
     chart.subscribeCrosshairMove(onMove);
 
+    const onRange = (range: LogicalRange | null) => {
+      if (range && barsRef.current.length > 0 && range.from < LOAD_OLDER_WITHIN_BARS) {
+        onNeedOlderRef.current();
+      }
+    };
+    chart.timeScale().subscribeVisibleLogicalRangeChange(onRange);
+
     const scheme = window.matchMedia("(prefers-color-scheme: dark)");
     const onScheme = () => {
       const next = readPalette();
@@ -137,6 +155,7 @@ export function PriceChart({
     return () => {
       scheme.removeEventListener("change", onScheme);
       chart.unsubscribeCrosshairMove(onMove);
+      chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange);
       candles.detachPrimitive(primitive);
       chart.remove();
       apiRef.current = null;
@@ -187,6 +206,19 @@ export function PriceChart({
         api.candles.update(candlePoint(bar));
         api.volume.update(points[index]);
       });
+      return;
+    }
+    if (change.kind === "prepend") {
+      // Older bars arrived in front: keep the view on the same bars instead of jumping to the end.
+      const range = api.chart.timeScale().getVisibleLogicalRange();
+      api.candles.setData(bars.map(candlePoint));
+      api.volume.setData(volumePoints(bars));
+      if (range) {
+        api.chart.timeScale().setVisibleLogicalRange({
+          from: range.from + change.added,
+          to: range.to + change.added,
+        });
+      }
       return;
     }
     api.candles.setData(bars.map(candlePoint));

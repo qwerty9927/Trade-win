@@ -39,18 +39,39 @@ export function isUpBar(bar: Ohlc): boolean {
 
 export type BarsChange =
   | { readonly kind: "reset" }
-  | { readonly kind: "update"; readonly bars: readonly ChartBar[] };
+  | { readonly kind: "update"; readonly bars: readonly ChartBar[] }
+  | { readonly kind: "prepend"; readonly added: number };
 
 /**
  * How the chart should apply `next` after `prev`: `update` the trailing bars in place when only
- * the last bar changed or one bar was appended (as live trades do), otherwise `reset`.
+ * the last bar changed or one bar was appended (as live trades do), `prepend` when older bars
+ * were added in front of an unchanged series (scrolling back), otherwise `reset`.
  */
 export function diffBars(prev: readonly ChartBar[], next: readonly ChartBar[]): BarsChange {
   const added = next.length - prev.length;
+  if (isPrepend(prev, next, added)) return { kind: "prepend", added };
   const sameStart = prev.length > 0 && next.length > 0 && prev[0].time === next[0].time;
   if (!sameStart || (added !== 0 && added !== 1)) return { kind: "reset" };
   const unchanged = prev.slice(0, -1).every((bar, index) => next[index] === bar);
   return unchanged ? { kind: "update", bars: next.slice(prev.length - 1) } : { kind: "reset" };
+}
+
+/**
+ * Older bars (a scroll-back page) placed in front of `current`. Only bars strictly older than
+ * `current` are kept, and `current` bars are reused so the chart can tell nothing else changed.
+ */
+export function mergeOlderBars(
+  older: readonly ChartBar[],
+  current: readonly ChartBar[],
+): readonly ChartBar[] {
+  const first = current[0];
+  if (!first) return current;
+  const before = older.filter((bar) => bar.time < first.time);
+  return before.length === 0 ? current : [...before, ...current];
+}
+
+function isPrepend(prev: readonly ChartBar[], next: readonly ChartBar[], added: number): boolean {
+  return added > 0 && prev.length > 0 && prev.every((bar, index) => next[index + added] === bar);
 }
 
 /** The last bar, or `null` for an empty series. */

@@ -71,13 +71,24 @@ export async function fetchData<T>(
 
 const enc = encodeURIComponent;
 
+/** One page of candles oldest first, ending now or at `endSecs` (Unix seconds) when given. */
 export function fetchCandles(
   symbol: string,
   interval: Interval,
   signal?: AbortSignal,
   fetchImpl?: FetchLike,
+  endSecs?: number,
 ): Promise<Candle[]> {
-  return fetchData(`/api/markets/${enc(symbol)}/candles?interval=${enc(interval)}`, signal, fetchImpl);
+  const end = endSecs === undefined ? "" : `&end=${enc(toRfc3339(endSecs))}`;
+  return fetchData(
+    `/api/markets/${enc(symbol)}/candles?interval=${enc(interval)}${end}`,
+    signal,
+    fetchImpl,
+  );
+}
+
+function toRfc3339(unixSecs: number): string {
+  return new Date(unixSecs * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
 export function fetchStats(
