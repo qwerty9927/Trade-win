@@ -156,6 +156,18 @@ class MongoDrawingRepository:
             raise DatabaseError(f"database error: {exc}") from exc
         return int(result.deleted_count)
 
+    async def set_visibility_for_product(self, product_id: ProductId, visible: bool) -> int:
+        """Set `visible` for every supported drawing of `product_id` and return modified count."""
+
+        try:
+            result = await self._collection.update_many(
+                {"product_id": product_id.value, "tool": _supported_tools()},
+                {"$set": {"visible": visible, "updated_at": now_utc_ms()}},
+            )
+        except PyMongoError as exc:
+            raise DatabaseError(f"database error: {exc}") from exc
+        return int(result.modified_count)
+
 
 def _build_list_query(product_id: ProductId, interval: Interval | None) -> dict[str, object]:
     query: dict[str, object] = {"product_id": product_id.value, "tool": _supported_tools()}

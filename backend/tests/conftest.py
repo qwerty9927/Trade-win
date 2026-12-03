@@ -207,6 +207,34 @@ class InMemoryDrawingRepository:
         self._items = [item for item in self._items if item.product_id != product_id]
         return before - len(self._items)
 
+    async def set_visibility_for_product(self, product_id: ProductId, visible: bool) -> int:
+        updated = 0
+        now = datetime.now(UTC)
+        next_items: list[Drawing] = []
+
+        for item in self._items:
+            if item.product_id == product_id and item.visible != visible:
+                updated += 1
+                next_items.append(
+                    Drawing(
+                        id=item.id,
+                        product_id=item.product_id,
+                        interval=item.interval,
+                        tool=item.tool,
+                        anchors=item.anchors,
+                        style=item.style,
+                        label=item.label,
+                        locked=item.locked,
+                        visible=visible,
+                        created_at=item.created_at,
+                        updated_at=now,
+                    )
+                )
+            else:
+                next_items.append(item)
+        self._items = next_items
+        return updated
+
 
 class FakeHealth:
     """In-memory `DatabaseHealth` fake."""

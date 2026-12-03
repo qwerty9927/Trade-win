@@ -233,7 +233,7 @@ class DrawingListQuery(BaseModel):
 
 
 class DrawingClearQuery(BaseModel):
-    """Query parameters for clearing all drawings of a product."""
+    """Query parameters for bulk drawing operations scoped to a product."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -242,6 +242,14 @@ class DrawingClearQuery(BaseModel):
     def to_domain(self) -> ProductId:
         """Validate `product_id`."""
         return ProductId.parse(self.product_id)
+
+
+class DrawingVisibilityUpdate(BaseModel):
+    """Request payload for bulk toggling visibility of a product's drawings."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    visible: bool
 
 
 class DrawingAnchorRead(BaseModel):
@@ -312,6 +320,13 @@ class DrawingClearRead(BaseModel):
     """Response representation for bulk drawing deletion."""
 
     deleted: int
+
+
+class DrawingVisibilityRead(BaseModel):
+    """Response representation for bulk visibility updates."""
+
+    updated: int
+    visible: bool
 
 
 def _parse_product(raw: str) -> tuple[ProductId | None, str | None]:

@@ -39,3 +39,7 @@ class DrawingRepository(Protocol):
     async def delete_for_product(self, product_id: ProductId) -> int:
         """Delete all drawings for `product_id`; return the number of deleted records."""
         ...
+
+    async def set_visibility_for_product(self, product_id: ProductId, visible: bool) -> int:
+        """Set `visible` for all drawings of `product_id`; return the modified count."""
+        ...
