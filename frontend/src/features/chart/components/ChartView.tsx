@@ -18,7 +18,9 @@ import {
   FavoritesFloatingBar,
   useDrawingFavorites,
   useDrawingsStore,
+  usePositionAccount,
   writeFavorites,
+  writePositionAccount,
 } from "@/features/drawings";
 import { QuoteCard, SymbolPicker, WatchlistPanel } from "@/features/markets";
 import { useNow } from "@/hooks/useNow";
@@ -51,6 +53,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
   const cancelDraftRef = useRef<() => void>(() => {});
 
   const favorites = useDrawingFavorites();
+  const positionAccount = usePositionAccount();
 
   const { data, retry } = useMarketData(symbol, interval);
   const { bars, onTrade } = useLiveBars(data.status === "ready" ? data.bars : null, interval);
@@ -252,6 +255,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                   onDeleteDrawing={drawingsStore.remove}
                   onRequestAnnotationEdit={handleRequestAnnotationEdit}
                   onRegisterCancelDraft={handleRegisterCancelDraft}
+                  positionAccount={positionAccount}
                 />
                 {showFavoritesBar && favorites.length > 0 && (
                   <FavoritesFloatingBar
@@ -268,6 +272,8 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                     onSetEditingLabel={setIsEditingLabel}
                     onUpdate={drawingsStore.update}
                     onDelete={drawingsStore.remove}
+                    positionAccount={positionAccount}
+                    onChangePositionAccount={writePositionAccount}
                     onClose={() => {
                       setSelectedDrawingId(null);
                       setIsEditingLabel(false);

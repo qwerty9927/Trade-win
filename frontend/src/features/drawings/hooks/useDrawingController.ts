@@ -17,6 +17,7 @@ import type {
   DragState,
   FreehandState,
 } from "@/features/drawings/types/interaction";
+import type { PositionAccount } from "@/features/drawings/utils/positionMath";
 import { type AnyRailToolId, getToolDefinition } from "@/features/drawings/utils/toolCatalog";
 import type { ChartBar } from "@/lib/market/candles";
 
@@ -38,6 +39,7 @@ interface UseDrawingControllerArgs {
   ) => Promise<ChartDrawing | null>;
   readonly onDeleteDrawing: (id: string) => Promise<void>;
   readonly onRequestAnnotationEdit: (drawingId: string) => void;
+  readonly positionAccount: PositionAccount;
 }
 
 export function useDrawingController({
@@ -55,6 +57,7 @@ export function useDrawingController({
   onUpdateDrawing,
   onDeleteDrawing,
   onRequestAnnotationEdit,
+  positionAccount,
 }: UseDrawingControllerArgs) {
   const [draft, setDraft] = useState<DraftDrawing | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -131,8 +134,9 @@ export function useDrawingController({
       selectedId,
       hoveredId,
       eraserActive: activeToolId === "cursor_eraser",
+      positionAccount,
     });
-  }, [activeDraft, activeToolId, apiRef, bars, drawings, hoveredId, selectedId]);
+  }, [activeDraft, activeToolId, apiRef, bars, drawings, hoveredId, positionAccount, selectedId]);
 
   useEffect(() => {
     const el = containerRef.current;

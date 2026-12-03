@@ -4,6 +4,7 @@ import type {
   DrawingToolId,
 } from "@/features/drawings/types/drawing";
 import type { ScreenPoint } from "@/features/drawings/utils/geometry";
+import type { PositionAccount } from "@/features/drawings/utils/positionMath";
 import type { ChartBar } from "@/lib/market/candles";
 
 /** The fields of a saved drawing or a live draft that rendering needs. */
@@ -26,6 +27,8 @@ export interface DrawingFrame {
   readonly height: number;
   readonly strokeColor: string;
   readonly fillColor: string;
+  /** Account settings that size Long/Short Position drawings. */
+  readonly positionAccount: PositionAccount;
 }
 
 export type ToolRenderer = (frame: DrawingFrame) => void;

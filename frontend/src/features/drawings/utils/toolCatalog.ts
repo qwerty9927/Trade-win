@@ -199,8 +199,8 @@ export const GROUP_1_SLOTS: readonly ToolSlotSpec[] = [
       {
         header: "FORECASTING",
         tools: [
-          drawTool("long_position", "Long position", "forecast_measure", "FORECASTING", { kind: "fixed", count: 2 }, { defaultStyle: DEFAULT_LONG_STYLE, helpText: "Click entry and target/stop span to plot a long risk-reward setup." }),
-          drawTool("short_position", "Short position", "forecast_measure", "FORECASTING", { kind: "fixed", count: 2 }, { defaultStyle: DEFAULT_SHORT_STYLE, helpText: "Click entry and target/stop span to plot a short risk-reward setup." }),
+          drawTool("long_position", "Long position", "forecast_measure", "FORECASTING", { kind: "fixed", count: 3 }, { defaultStyle: DEFAULT_LONG_STYLE, helpText: "Click entry, then target, then stop to plan a long position." }),
+          drawTool("short_position", "Short position", "forecast_measure", "FORECASTING", { kind: "fixed", count: 3 }, { defaultStyle: DEFAULT_SHORT_STYLE, helpText: "Click entry, then target, then stop to plan a short position." }),
         ],
       },
       {

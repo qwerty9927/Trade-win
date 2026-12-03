@@ -151,6 +151,35 @@ describe("renderOneDrawing canvas calls", () => {
     expect(render("text", { label: "Note" })).toMatchSnapshot();
   });
 
+  test.each([
+    {
+      tool: "long_position" as const,
+      prices: ["100", "130", "85"],
+      texts: [
+        "Target 130.00 (+30.00%) · +200.00",
+        "Stop 85.00 (-15.00%) · -100.00",
+        "Long · R:R 2.00 · Qty 6.6667",
+      ],
+    },
+    {
+      tool: "short_position" as const,
+      prices: ["100", "85", "110"],
+      texts: [
+        "Target 85.00 (-15.00%) · +150.00",
+        "Stop 110.00 (+10.00%) · -100.00",
+        "Short · R:R 1.50 · Qty 10",
+      ],
+    },
+  ])("$tool badges show levels, R:R, quantity and net P&L for the default account", ({ tool, prices, texts }) => {
+    const anchors = prices.map((price, i) => ({ time: BASE_TIME + 600 + i * 2_400, price }));
+
+    const drawn = render(tool, { anchors })
+      .filter(([method]) => method === "fillText")
+      .map(([, text]) => text);
+
+    expect(drawn).toEqual(texts);
+  });
+
   test("draws nothing without points", () => {
     expect(render("trendline", { anchors: [] })).toEqual([]);
   });

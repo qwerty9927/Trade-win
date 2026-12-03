@@ -3,7 +3,11 @@ import type {
   DrawingAnchor,
   DrawingToolId,
 } from "@/features/drawings/types/drawing";
+import { resolvePositionLevels } from "@/features/drawings/utils/positionMath";
 import type { ChartBar } from "@/lib/market/candles";
+
+/** Narrowest a position box is drawn, so a short time span stays clickable and readable. */
+export const POSITION_MIN_BOX_WIDTH = 80;
 
 export interface ScreenPoint {
   readonly x: number;
@@ -173,12 +177,13 @@ export function hitTestDrawing(
     case "extended_line":
       if (!p1) return false;
       return hitTestExtendedLine(px, py, p0, p1, paneWidth, paneHeight, tolerance);
+    case "long_position":
+    case "short_position":
+      return hitTestPositionBox(drawing, px, py, toPoint, tolerance);
     case "rectangle":
     case "price_range":
     case "date_range":
-    case "date_and_price_range":
-    case "long_position":
-    case "short_position": {
+    case "date_and_price_range": {
       if (!p1) return false;
       const minX = Math.min(p0.x, p1.x);
       const maxX = Math.max(p0.x, p1.x);
@@ -292,31 +297,36 @@ export function computeAnchoredVwap(
   return points;
 }
 
-export interface PositionMetrics {
-  readonly entry: number;
-  readonly target: number;
-  readonly stop: number;
-  readonly rrRatio: number;
-  readonly rewardPct: number;
-  readonly riskPct: number;
-}
+/** True when the point falls inside a Long/Short Position's target and stop zones. */
+function hitTestPositionBox(
+  drawing: ChartDrawing,
+  px: number,
+  py: number,
+  toPoint: (anchor: DrawingAnchor) => ScreenPoint | null,
+  tolerance: number,
+): boolean {
+  const [a0, a1] = drawing.anchors;
+  const p0 = a0 ? toPoint(a0) : null;
+  const p1 = a1 ? toPoint(a1) : null;
+  if (!a0 || !p0 || !p1) return false;
 
-export function computePositionMetrics(
-  isShort: boolean,
-  entry: number,
-  secondPrice: number,
-): PositionMetrics {
-  const diff = Math.abs(secondPrice - entry);
-  const target = isShort ? entry - diff : entry + diff;
-  const stop = isShort ? entry + diff * 0.5 : entry - diff * 0.5;
-  const reward = Math.abs(target - entry);
-  const risk = Math.abs(entry - stop);
-  return {
-    entry,
-    target,
-    stop,
-    rrRatio: risk > 0 ? reward / risk : 0,
-    rewardPct: entry > 0 ? (reward / entry) * 100 : 0,
-    riskPct: entry > 0 ? (risk / entry) * 100 : 0,
-  };
+  const side = drawing.tool === "short_position" ? "short" : "long";
+  const levels = resolvePositionLevels(
+    side,
+    drawing.anchors.map((anchor) => Number(anchor.price)),
+  );
+  if (!levels) return false;
+  const ys = [levels.target, levels.stop]
+    .map((price) => toPoint({ time: a0.time, price: String(price) })?.y)
+    .filter((y): y is number => y !== undefined);
+  if (ys.length !== 2) return false;
+
+  const left = Math.min(p0.x, p1.x);
+  const right = left + Math.max(Math.abs(p1.x - p0.x), POSITION_MIN_BOX_WIDTH);
+  return (
+    px >= left - tolerance &&
+    px <= right + tolerance &&
+    py >= Math.min(...ys) - tolerance &&
+    py <= Math.max(...ys) + tolerance
+  );
 }
