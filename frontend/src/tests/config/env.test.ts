@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { getApiBaseUrl, getLiveBaseUrl } from "@/config/env";
 
 describe("getApiBaseUrl", () => {
-  it("falls back to the local backend when API_URL is unset", () => {
-    expect(getApiBaseUrl({} as NodeJS.ProcessEnv)).toBe("http://localhost:8000/api/v1");
+  it("throws when API_URL is unset or blank", () => {
+    expect(() => getApiBaseUrl({} as NodeJS.ProcessEnv)).toThrow("API_URL is not set");
+    const blank = { API_URL: "   " } as unknown as NodeJS.ProcessEnv;
+    expect(() => getApiBaseUrl(blank)).toThrow("API_URL is not set");
   });
 
   it("strips a trailing slash from API_URL", () => {
@@ -19,8 +21,12 @@ describe("getApiBaseUrl", () => {
 });
 
 describe("getLiveBaseUrl", () => {
-  it("defaults to the local backend and strips a trailing slash", () => {
-    expect(getLiveBaseUrl(undefined)).toBe("ws://localhost:8000/api/v1/ws/markets");
+  it("throws when NEXT_PUBLIC_WS_URL is unset or blank", () => {
+    expect(() => getLiveBaseUrl(undefined)).toThrow("NEXT_PUBLIC_WS_URL is not set");
+    expect(() => getLiveBaseUrl("  ")).toThrow("NEXT_PUBLIC_WS_URL is not set");
+  });
+
+  it("strips a trailing slash", () => {
     expect(getLiveBaseUrl("wss://api.example.com/ws/")).toBe("wss://api.example.com/ws");
   });
 
