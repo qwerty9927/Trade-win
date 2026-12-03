@@ -37,3 +37,13 @@ export interface Watchlist {
   readonly created_at: string;
   readonly updated_at: string;
 }
+
+export interface CreateWatchlistPayload {
+  readonly name: string;
+  readonly symbols?: readonly string[];
+}
+
+export interface UpdateWatchlistPayload {
+  readonly name?: string;
+  readonly symbols?: readonly string[];
+}

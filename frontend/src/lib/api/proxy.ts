@@ -48,3 +48,31 @@ export async function proxyRequest(
 export function proxyGet(path: string, fetchImpl: FetchLike = fetch): Promise<Response> {
   return proxyRequest(path, { method: "GET" }, fetchImpl);
 }
+
+/**
+ * Validates that the request body is JSON and forwards it to the backend with `method`.
+ * Malformed JSON returns 400 before contacting the backend.
+ */
+export async function proxyJson(
+  path: string,
+  method: "POST" | "PATCH",
+  request: Request,
+  fetchImpl: FetchLike = fetch,
+): Promise<Response> {
+  let rawBody: string;
+  try {
+    rawBody = await request.text();
+    JSON.parse(rawBody);
+  } catch {
+    return failure(400, "Invalid JSON payload");
+  }
+  return proxyRequest(
+    path,
+    {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: rawBody,
+    },
+    fetchImpl,
+  );
+}

@@ -315,7 +315,12 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
         </main>
 
         <aside className="hidden w-80 shrink-0 flex-col border-l border-line bg-surface md:flex">
-          <WatchlistPanel current={symbol} markets={markets} onSelect={selectSymbol} />
+          <WatchlistPanel
+            current={symbol}
+            markets={markets}
+            marketsError={marketsError}
+            onSelect={selectSymbol}
+          />
           <QuoteCard symbol={symbol} market={market} stats={stats} />
         </aside>
       </div>
