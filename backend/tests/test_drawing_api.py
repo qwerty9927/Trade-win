@@ -19,6 +19,7 @@ from conftest import (
     FakeMarketDataProvider,
     InMemoryWatchlistRepository,
     build_test_app,
+    fill_state,
     send_request,
 )
 from domain.entities.drawing import Drawing, DrawingChanges, NewDrawing
@@ -327,6 +328,7 @@ async def test_database_error_returns_503_without_internals() -> None:
             create_watchlist=CreateWatchlist(watchlist_repo),
             drawings=DrawingService(broken_repo),
             create_drawing=CreateDrawing(broken_repo),
+            **fill_state(),
             database_health=FakeHealth(up=False),
         ),
         ["http://localhost:3000"],

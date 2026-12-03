@@ -8,11 +8,14 @@ from starlette.requests import HTTPConnection
 
 from application.ports.database_health import DatabaseHealth
 from application.services.drawing_service import DrawingService
+from application.services.fill_service import FillService
 from application.services.live_market_hub import LiveMarketHub
 from application.services.market_service import MarketService
+from application.services.pnl_service import PnlService
 from application.services.watchlist_service import WatchlistService
 from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
+from application.use_cases.record_fill import RecordFill
 
 
 @dataclass(slots=True)
@@ -25,6 +28,9 @@ class AppState:
     create_watchlist: CreateWatchlist
     drawings: DrawingService
     create_drawing: CreateDrawing
+    fills: FillService
+    record_fill: RecordFill
+    pnl: PnlService
     database_health: DatabaseHealth
 
 
@@ -61,6 +67,21 @@ def get_drawing_service(state: Annotated[AppState, Depends(get_state)]) -> Drawi
 def get_create_drawing(state: Annotated[AppState, Depends(get_state)]) -> CreateDrawing:
     """Provide `CreateDrawing` use case for POST `/drawings`."""
     return state.create_drawing
+
+
+def get_fill_service(state: Annotated[AppState, Depends(get_state)]) -> FillService:
+    """Provide `FillService` for trade journal endpoints."""
+    return state.fills
+
+
+def get_record_fill(state: Annotated[AppState, Depends(get_state)]) -> RecordFill:
+    """Provide `RecordFill` use case for POST `/fills`."""
+    return state.record_fill
+
+
+def get_pnl_service(state: Annotated[AppState, Depends(get_state)]) -> PnlService:
+    """Provide `PnlService` for `/pnl` endpoints."""
+    return state.pnl
 
 
 def get_database_health(state: Annotated[AppState, Depends(get_state)]) -> DatabaseHealth:

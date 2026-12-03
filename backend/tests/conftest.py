@@ -19,21 +19,27 @@ from pymongo.asynchronous.database import AsyncDatabase
 
 from api.routes import create_app
 from api.state import AppState
+from application.ports.fill_repository import FillRepository
 from application.ports.market_data_provider import MarketDataProvider
 from application.ports.market_feed import FeedEvent, MarketFeed
 from application.services.drawing_service import DrawingService
+from application.services.fill_service import FillService
 from application.services.live_market_hub import LiveMarketHub
 from application.services.market_service import MarketService
+from application.services.pnl_service import PnlService
 from application.services.watchlist_service import WatchlistService
 from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
+from application.use_cases.record_fill import RecordFill
 from config.settings import Settings
 from domain.entities.drawing import Drawing, DrawingChanges, NewDrawing
+from domain.entities.fill import Fill, NewFill
 from domain.entities.market import Candle, Market, MarketStats
 from domain.entities.watchlist import NewWatchlist, Watchlist, WatchlistChanges
 from domain.errors import ConflictError
 from domain.value_objects.interval import Interval
 from domain.value_objects.product_id import ProductId
+from domain.value_objects.trade import TradeId
 from infrastructure.database.mongo import (
     MongoHealth,
     create_client,
@@ -41,6 +47,7 @@ from infrastructure.database.mongo import (
 )
 from infrastructure.repositories.candle_repository_impl import CANDLE_COLLECTION
 from infrastructure.repositories.drawing_repository_impl import DRAWING_COLLECTION
+from infrastructure.repositories.fill_repository_impl import FILL_COLLECTION
 from infrastructure.repositories.watchlist_repository_impl import WATCHLIST_COLLECTION
 from shared.errors import DatabaseError, UpstreamError
 
@@ -236,6 +243,63 @@ class InMemoryDrawingRepository:
         return updated
 
 
+class InMemoryFillRepository:
+    """In-memory `FillRepository` fake keyed by trade id, like the Mongo `_id`."""
+
+    def __init__(self) -> None:
+        self._items: dict[TradeId, Fill] = {}
+
+    async def get(self, trade_id: TradeId) -> Fill | None:
+        return self._items.get(trade_id)
+
+    async def insert(self, new: NewFill) -> Fill | None:
+        if new.trade_id in self._items:
+            return None
+        created = Fill(
+            trade_id=new.trade_id,
+            product_id=new.product_id,
+            side=new.side,
+            price=new.price,
+            size=new.size,
+            commission=new.commission,
+            trade_time=new.trade_time,
+            trade_type=new.trade_type,
+            original_trade_id=new.original_trade_id,
+            created_at=datetime.now(UTC),
+        )
+        self._items = {**self._items, new.trade_id: created}
+        return created
+
+    async def list_page(
+        self, product_id: ProductId | None, skip: int, limit: int
+    ) -> tuple[list[Fill], int]:
+        matching = self._sorted(product_id)[::-1]
+        return (matching[skip : skip + limit], len(matching))
+
+    async def list_for_product(self, product_id: ProductId, limit: int) -> list[Fill]:
+        return self._sorted(product_id)[:limit]
+
+    def _sorted(self, product_id: ProductId | None) -> list[Fill]:
+        return sorted(
+            (
+                item
+                for item in self._items.values()
+                if product_id is None or item.product_id == product_id
+            ),
+            key=lambda item: (item.trade_time, item.trade_id.value),
+        )
+
+
+def fill_state(repository: FillRepository | None = None) -> dict[str, Any]:
+    """Return the trade journal `AppState` fields backed by `repository` (or a fresh fake)."""
+    resolved = InMemoryFillRepository() if repository is None else repository
+    return {
+        "fills": FillService(resolved),
+        "record_fill": RecordFill(resolved),
+        "pnl": PnlService(resolved),
+    }
+
+
 class FakeHealth:
     """In-memory `DatabaseHealth` fake."""
 
@@ -391,6 +455,7 @@ def build_test_app(
     feed: MarketFeed | None = None,
     max_viewers: int = 10,
     max_per_client: int = 10,
+    fill_repository: FillRepository | None = None,
 ) -> FastAPI:
     """Construct the FastAPI app backed by in-memory test fakes."""
     repository = InMemoryWatchlistRepository()
@@ -407,6 +472,7 @@ def build_test_app(
         drawings=DrawingService(drawing_repository),
         create_drawing=CreateDrawing(drawing_repository),
         database_health=FakeHealth(up=database_up),
+        **fill_state(fill_repository),
     )
     return create_app(state, ["http://localhost:3000"])
 
@@ -500,6 +566,11 @@ async def _create_test_indexes(db: AsyncDatabase[dict[str, object]]) -> None:
     await drawings.create_index(
         [("product_id", ASCENDING), ("created_at", DESCENDING), ("_id", DESCENDING)]
     )
+    fills = db.get_collection(FILL_COLLECTION)
+    await fills.create_index(
+        [("product_id", ASCENDING), ("trade_time", ASCENDING), ("_id", ASCENDING)]
+    )
+    await fills.create_index([("trade_time", DESCENDING), ("_id", DESCENDING)])
 
 
 def _make_market(product_id: str, base_name: str, quote_name: str) -> Market:
