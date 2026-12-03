@@ -4,12 +4,10 @@ import asyncio
 import logging
 import time
 from dataclasses import dataclass
-from datetime import datetime
 
 from application.ports.market_data_provider import MarketDataProvider
-from domain.entities.market import Candle, Market, MarketQuery, MarketStats
+from domain.entities.market import Market, MarketQuery, MarketStats
 from domain.errors import NotFoundError
-from domain.value_objects.interval import Interval
 from domain.value_objects.product_id import ProductId
 from shared.errors import AppError, UpstreamError
 
@@ -69,16 +67,6 @@ class MarketService:
             if market.id == product_id:
                 return market
         raise NotFoundError.market_not_found(product_id.value)
-
-    async def candles(
-        self,
-        product_id: ProductId,
-        interval: Interval,
-        end: datetime | None,
-    ) -> list[Candle]:
-        """Verify product exists, then fetch candles oldest first."""
-        await self.get(product_id)
-        return await self._provider.get_candles(product_id, interval, end)
 
     async def stats(self, product_id: ProductId) -> MarketStats:
         """Return rolling 24h statistics, cached per market for `STATS_TTL_SECS`."""

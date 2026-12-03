@@ -1,10 +1,22 @@
 """Market HTTP API tests backed by `FakeMarketDataProvider`."""
 
 import asyncio
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
-from conftest import API, FakeMarketDataProvider, build_test_app, send_request
-from domain.entities.market import MarketStats
+from conftest import (
+    API,
+    FakeMarketDataProvider,
+    InMemoryCandleRepository,
+    InMemoryCollectorState,
+    build_test_app,
+    send_request,
+)
+from domain.entities.market import Candle, MarketStats
+from domain.value_objects.interval import Interval
 from domain.value_objects.product_id import ProductId
+
+BTC = ProductId.parse("BTC-USD")
 
 
 class _SlowStatsProvider(FakeMarketDataProvider):
@@ -69,6 +81,31 @@ async def test_unknown_market_is_404_and_malformed_id_is_422() -> None:
     assert unknown == 404
     assert body["error"] == "Market 'DOGE-JPY' not found"
     assert malformed == 422
+
+
+async def test_history_page_is_served_from_stored_candles() -> None:
+    candles, collector_state = InMemoryCandleRepository(), InMemoryCollectorState()
+    synced = datetime.now(UTC).replace(second=0, microsecond=0)
+    minutes = [_stored_minute(synced - timedelta(minutes=i)) for i in range(360)]
+    await candles.upsert_many(BTC, Interval.M1, minutes)
+    await collector_state.set(BTC, synced)
+    end = synced - timedelta(minutes=30)
+    app = build_test_app(candles=candles, collector_state=collector_state)
+
+    status_code, body = await send_request(
+        app, "GET", _url(f"/BTC-USD/candles?interval=1m&end={end:%Y-%m-%dT%H:%M:%SZ}")
+    )
+
+    assert status_code == 200
+    assert len(body["data"]) == 300
+    assert body["data"][-1] == {
+        "time": int(end.timestamp()),
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100.5",
+        "volume": "2",
+    }
 
 
 async def test_returns_candles_with_string_decimals_oldest_first() -> None:
@@ -212,6 +249,17 @@ def test_market_openapi_schema_includes_query_parameters() -> None:
     }
     assert {"quote", "q"}.issubset(list_params)
     assert {"interval", "end"}.issubset(candle_params)
+
+
+def _stored_minute(time: datetime) -> Candle:
+    return Candle(
+        time=time,
+        open=Decimal("100"),
+        high=Decimal("101"),
+        low=Decimal("99"),
+        close=Decimal("100.5"),
+        volume=Decimal("2"),
+    )
 
 
 def _url(suffix: str = "") -> str:
