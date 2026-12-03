@@ -39,6 +39,8 @@ interface ChartApi {
 
 interface PriceChartProps {
   readonly symbol: string;
+  /** Accessible name for the chart region, e.g. "BTC-USD 1h candlestick chart". */
+  readonly label: string;
   readonly bars: readonly ChartBar[];
   readonly priceIncrement: string;
   /** Hovered bar, or `null` when the crosshair leaves the chart. */
@@ -75,6 +77,7 @@ function volumePoints(bars: readonly ChartBar[]) {
 /** Candlesticks + volume histogram + drawing primitive (lightweight-charts v5). */
 export function PriceChart({
   symbol,
+  label,
   bars,
   priceIncrement,
   onHover,
@@ -219,6 +222,8 @@ export function PriceChart({
   return (
     <div
       ref={containerRef}
+      role="img"
+      aria-label={label}
       className={`absolute inset-0 ${cursorClass}`}
       data-testid="price-chart"
     />

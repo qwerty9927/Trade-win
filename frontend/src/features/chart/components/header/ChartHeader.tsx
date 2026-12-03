@@ -28,32 +28,38 @@ export function ChartHeader({
   onReload,
 }: Props) {
   return (
-    <header className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-background px-2">
+    <header className="flex h-10 min-w-0 shrink-0 items-center gap-1.5 border-b border-line bg-background px-2 sm:gap-2">
       <button
         type="button"
         onClick={onOpenPicker}
         aria-haspopup="dialog"
-        className="flex items-center gap-1.5 rounded px-2 py-1 text-xs hover:bg-surface-2"
+        aria-label={`Change market (${symbol} on Coinbase)`}
+        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-1.5 py-1 text-xs hover:bg-surface-2 sm:px-2"
       >
         <CoinIcon code={symbol.split("-")[0]} />
         <span className="font-semibold">{symbol}</span>
-        <span className="text-muted">Coinbase</span>
-        <span aria-hidden className="ml-1 rounded border border-line px-1 text-[10px] text-muted">
+        <span className="hidden text-muted sm:inline">Coinbase</span>
+        <span
+          aria-hidden
+          className="ml-1 hidden rounded border border-line px-1 text-[10px] text-muted sm:inline"
+        >
           /
         </span>
       </button>
-      <span aria-hidden className="h-5 w-px bg-line" />
+      <span aria-hidden className="h-5 w-px shrink-0 bg-line" />
       <IntervalSelector value={interval} onChange={onSelectInterval} />
-      <span className="ml-auto" />
-      <LiveStatus status={feedStatus} retryIn={retryIn} />
-      <button
-        type="button"
-        onClick={onReload}
-        aria-label="Reload history"
-        className="rounded px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-foreground"
-      >
-        ⟳
-      </button>
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        <LiveStatus status={feedStatus} retryIn={retryIn} />
+        <button
+          type="button"
+          onClick={onReload}
+          aria-label="Reload history"
+          title="Reload history"
+          className="rounded px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-foreground"
+        >
+          <span aria-hidden>⟳</span>
+        </button>
+      </div>
     </header>
   );
 }

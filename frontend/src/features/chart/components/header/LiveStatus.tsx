@@ -13,23 +13,28 @@ type Props = {
   readonly retryIn: number | null;
 };
 
-function label(status: Status, retryIn: number | null): string {
-  if (status === "live") return "Live";
-  if (status === "connecting") return "Connecting…";
-  if (status === "offline") return "Offline";
-  return retryIn === null ? "Reconnecting" : `Reconnecting · ${retryIn}s`;
-}
+const LABEL: Record<Status, string> = {
+  live: "Live",
+  connecting: "Connecting…",
+  reconnecting: "Reconnecting",
+  offline: "Offline",
+};
 
-/** Toolbar chip for the live feed (Figma frames 01, 04, 05, 06). */
+/**
+ * Toolbar chip for the live feed (Figma frames 01, 04, 05, 06). The reconnect countdown is
+ * hidden on narrow screens, where the reconnect banner over the chart already shows it.
+ */
 export function LiveStatus({ status, retryIn }: Props) {
+  const showCountdown = status === "reconnecting" && retryIn !== null;
   return (
     <span
       role="status"
       aria-live="polite"
-      className="inline-flex h-6 items-center gap-1.5 rounded-full bg-surface-2 px-2 text-[11px] text-subtle"
+      className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-2 px-2 text-[11px] text-subtle"
     >
       <span aria-hidden className={`size-1.5 rounded-full ${TONE[status]}`} />
-      {label(status, retryIn)}
+      {LABEL[status]}
+      {showCountdown && <span className="hidden sm:inline">{` · ${retryIn}s`}</span>}
     </span>
   );
 }

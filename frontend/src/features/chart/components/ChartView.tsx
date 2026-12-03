@@ -29,7 +29,7 @@ import { PnlCalculatorPanel } from "@/features/pnl";
 import { useNow } from "@/hooks/useNow";
 import { type ChartBar, lastBar } from "@/lib/market/candles";
 import { chartHref } from "@/lib/market/chartParams";
-import type { Interval } from "@/lib/market/intervals";
+import { type Interval, intervalLabel } from "@/lib/market/intervals";
 import { formatPrice, formatUtcClock } from "@/lib/utils/format";
 import type { Market } from "@/types/market";
 
@@ -244,6 +244,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                 />
                 <PriceChart
                   symbol={symbol}
+                  label={`${symbol} ${intervalLabel(interval)} candlestick chart`}
                   bars={bars}
                   priceIncrement={increment}
                   onHover={setHovered}
