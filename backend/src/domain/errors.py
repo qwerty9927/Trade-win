@@ -28,6 +28,12 @@ class NotFoundError(DomainError):
         safe_id = sanitize_identifier(drawing_id)
         return cls(f"Drawing '{safe_id}' not found")
 
+    @classmethod
+    def fill_not_found(cls, trade_id: str) -> "NotFoundError":
+        """Build a 404 domain error with a sanitized fill trade identifier."""
+        safe_id = sanitize_identifier(trade_id)
+        return cls(f"Fill '{safe_id}' not found")
+
 
 class ConflictError(DomainError):
     """Operation conflicts with existing domain state (e.g., duplicate name)."""
@@ -37,6 +43,20 @@ class ConflictError(DomainError):
         """Build a 409 domain error with a sanitized watchlist name."""
         safe_name = sanitize_identifier(name)
         return cls(f"Watchlist named '{safe_name}' already exists")
+
+    @classmethod
+    def fill_trade_id_taken(cls, trade_id: str) -> "ConflictError":
+        """Build a 409 error for a trade id already recorded with different trade data."""
+        safe_id = sanitize_identifier(trade_id)
+        return cls(f"Fill '{safe_id}' already exists with different trade data")
+
+    @classmethod
+    def sell_exceeds_position(cls, trade_id: str) -> "ConflictError":
+        """Build a 409 error for a sell larger than the position held at that time."""
+        safe_id = sanitize_identifier(trade_id)
+        return cls(
+            f"Fill '{safe_id}' sells more than the open position; record the missing buys first"
+        )
 
 
 class ValidationError(DomainError):

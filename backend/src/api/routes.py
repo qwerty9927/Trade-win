@@ -11,9 +11,11 @@ from api.error_response import (
 )
 from api.handlers import (
     drawing_handler,
+    fill_handler,
     health_handler,
     live_handler,
     market_handler,
+    pnl_handler,
     watchlist_handler,
 )
 from api.middleware.body_limit import MaxBodySizeMiddleware
@@ -47,4 +49,6 @@ def create_app(
     app.include_router(live_handler.router, prefix=API_PREFIX)
     app.include_router(watchlist_handler.router, prefix=API_PREFIX)
     app.include_router(drawing_handler.router, prefix=API_PREFIX)
+    app.include_router(fill_handler.router, prefix=API_PREFIX)
+    app.include_router(pnl_handler.router, prefix=API_PREFIX)
     return app

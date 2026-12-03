@@ -21,6 +21,7 @@ from conftest import (
     FakeMarketDataProvider,
     InMemoryDrawingRepository,
     build_test_app,
+    fill_state,
     send_raw_request,
     send_request,
 )
@@ -257,6 +258,7 @@ async def test_database_error_returns_enveloped_503_without_internals() -> None:
             create_watchlist=CreateWatchlist(repo),
             drawings=DrawingService(drawing_repo),
             create_drawing=CreateDrawing(drawing_repo),
+            **fill_state(),
             database_health=FakeHealth(up=False),
         ),
         ["http://localhost:3000"],
