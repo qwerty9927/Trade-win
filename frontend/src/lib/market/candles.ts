@@ -52,8 +52,27 @@ export function diffBars(prev: readonly ChartBar[], next: readonly ChartBar[]): 
   if (isPrepend(prev, next, added)) return { kind: "prepend", added };
   const sameStart = prev.length > 0 && next.length > 0 && prev[0].time === next[0].time;
   if (!sameStart || (added !== 0 && added !== 1)) return { kind: "reset" };
-  const unchanged = prev.slice(0, -1).every((bar, index) => next[index] === bar);
-  return unchanged ? { kind: "update", bars: next.slice(prev.length - 1) } : { kind: "reset" };
+  return sharesPrefix(prev, next, prev.length - 1)
+    ? { kind: "update", bars: next.slice(prev.length - 1) }
+    : { kind: "reset" };
+}
+
+/** The bar at exactly `time` (Unix seconds), found by binary search over oldest-first bars. */
+export function findBarAt<T extends { readonly time: number }>(
+  bars: readonly T[],
+  time: number,
+): T | null {
+  let low = 0;
+  let high = bars.length - 1;
+
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    const midTime = bars[mid].time;
+    if (midTime === time) return bars[mid];
+    if (midTime < time) low = mid + 1;
+    else high = mid - 1;
+  }
+  return null;
 }
 
 /**
@@ -72,6 +91,14 @@ export function mergeOlderBars(
 
 function isPrepend(prev: readonly ChartBar[], next: readonly ChartBar[], added: number): boolean {
   return added > 0 && prev.length > 0 && prev.every((bar, index) => next[index + added] === bar);
+}
+
+/** Whether the first `count` bars of `prev` are the same objects in `next` (no copy made). */
+function sharesPrefix(prev: readonly ChartBar[], next: readonly ChartBar[], count: number): boolean {
+  for (let index = 0; index < count; index += 1) {
+    if (next[index] !== prev[index]) return false;
+  }
+  return true;
 }
 
 /** The last bar, or `null` for an empty series. */

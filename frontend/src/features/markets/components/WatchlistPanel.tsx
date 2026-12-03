@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 
 import { ChangeBadge } from "@/components/ui/ChangeBadge";
 import { WatchlistAddSymbolPopover } from "@/features/markets/components/WatchlistAddSymbolPopover";
@@ -46,7 +46,7 @@ function useRowStats(symbols: readonly string[]): ReadonlyMap<string, MarketStat
 }
 
 /** Right-hand watchlist: CRUD management and rows grouped by quote currency with live 24h stats. */
-export function WatchlistPanel({ current, markets, marketsError = null, onSelect }: Props) {
+export const WatchlistPanel = memo(function WatchlistPanel({ current, markets, marketsError = null, onSelect }: Props) {
   const store = useWatchlistsStore();
   const [isCreating, setIsCreating] = useState(false);
   const [createName, setCreateName] = useState("");
@@ -432,4 +432,4 @@ export function WatchlistPanel({ current, markets, marketsError = null, onSelect
       )}
     </section>
   );
-}
+});

@@ -1,3 +1,5 @@
+import { memo } from "react";
+
 import { ChangeBadge } from "@/components/ui/ChangeBadge";
 import { formatChange, formatPrice, formatVolume } from "@/lib/utils/format";
 import type { Market, MarketStats } from "@/types/market";
@@ -16,7 +18,7 @@ function rangePosition({ low, high, last }: MarketStats): number {
 }
 
 /** Symbol details: big last price, 24h change, 24h range and volume. */
-export function QuoteCard({ symbol, market, stats }: Props) {
+export const QuoteCard = memo(function QuoteCard({ symbol, market, stats }: Props) {
   const increment = market?.price_increment;
   const [base, quote] = symbol.split("-");
   return (
@@ -63,4 +65,4 @@ export function QuoteCard({ symbol, market, stats }: Props) {
       )}
     </section>
   );
-}
+});

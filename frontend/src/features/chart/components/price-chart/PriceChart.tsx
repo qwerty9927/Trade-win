@@ -11,9 +11,14 @@ import {
   type UTCTimestamp,
   createChart,
 } from "lightweight-charts";
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 
-import { candleOptions, chartOptions, readPalette } from "@/features/chart/components/price-chart/chartTheme";
+import {
+  type ChartPalette,
+  candleOptions,
+  chartOptions,
+  readPalette,
+} from "@/features/chart/components/price-chart/chartTheme";
 import {
   type AnyRailToolId,
   type ChartDrawing,
@@ -24,7 +29,7 @@ import {
   type UpdateDrawingPayload,
   useDrawingController,
 } from "@/features/drawings";
-import { type ChartBar, diffBars, isUpBar } from "@/lib/market/candles";
+import { type ChartBar, diffBars, findBarAt, isUpBar } from "@/lib/market/candles";
 import { withAlpha } from "@/lib/utils/color";
 import { decimalsFor } from "@/lib/utils/format";
 
@@ -38,6 +43,8 @@ interface ChartApi {
   readonly candles: ISeriesApi<"Candlestick">;
   readonly volume: ISeriesApi<"Histogram">;
   readonly primitive: DrawingPrimitive;
+  /** Theme colours, re-read only when the colour scheme changes (not on every live tick). */
+  readonly palette: ChartPalette;
 }
 
 interface PriceChartProps {
@@ -68,8 +75,7 @@ function candlePoint({ time, open, high, low, close }: ChartBar) {
   return { time: time as UTCTimestamp, open, high, low, close };
 }
 
-function volumePoints(bars: readonly ChartBar[]) {
-  const { up, down } = readPalette();
+function volumePoints(bars: readonly ChartBar[], { up, down }: ChartPalette) {
   return bars.map((bar) => ({
     time: bar.time as UTCTimestamp,
     value: bar.volume,
@@ -78,7 +84,7 @@ function volumePoints(bars: readonly ChartBar[]) {
 }
 
 /** Candlesticks + volume histogram + drawing primitive (lightweight-charts v5). */
-export function PriceChart({
+export const PriceChart = memo(function PriceChart({
   symbol,
   bars,
   priceIncrement,
@@ -129,9 +135,8 @@ export function PriceChart({
     candles.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.22 } });
 
     const onMove = (param: MouseEventParams) => {
-      const hovered =
-        param.time === undefined ? null : barsRef.current.find((b) => b.time === param.time);
-      onHoverRef.current(hovered ?? null);
+      const time = param.time as number | undefined;
+      onHoverRef.current(time === undefined ? null : findBarAt(barsRef.current, time));
     };
     chart.subscribeCrosshairMove(onMove);
 
@@ -145,13 +150,14 @@ export function PriceChart({
     const scheme = window.matchMedia("(prefers-color-scheme: dark)");
     const onScheme = () => {
       const next = readPalette();
+      if (apiRef.current) apiRef.current = { ...apiRef.current, palette: next };
       chart.applyOptions(chartOptions(next));
       candles.applyOptions(candleOptions(next));
-      volume.setData(volumePoints(barsRef.current));
+      volume.setData(volumePoints(barsRef.current, next));
     };
     scheme.addEventListener("change", onScheme);
 
-    apiRef.current = { chart, candles, volume, primitive };
+    apiRef.current = { chart, candles, volume, primitive, palette };
     return () => {
       scheme.removeEventListener("change", onScheme);
       chart.unsubscribeCrosshairMove(onMove);
@@ -201,7 +207,7 @@ export function PriceChart({
     const change = previous === bars ? { kind: "reset" as const } : diffBars(previous, bars);
     if (change.kind === "update") {
       // Live ticks: only the forming bar (and maybe a new one) changed, so patch in place.
-      const points = volumePoints(change.bars);
+      const points = volumePoints(change.bars, api.palette);
       change.bars.forEach((bar, index) => {
         api.candles.update(candlePoint(bar));
         api.volume.update(points[index]);
@@ -212,7 +218,7 @@ export function PriceChart({
       // Older bars arrived in front: keep the view on the same bars instead of jumping to the end.
       const range = api.chart.timeScale().getVisibleLogicalRange();
       api.candles.setData(bars.map(candlePoint));
-      api.volume.setData(volumePoints(bars));
+      api.volume.setData(volumePoints(bars, api.palette));
       if (range) {
         api.chart.timeScale().setVisibleLogicalRange({
           from: range.from + change.added,
@@ -222,7 +228,7 @@ export function PriceChart({
       return;
     }
     api.candles.setData(bars.map(candlePoint));
-    api.volume.setData(volumePoints(bars));
+    api.volume.setData(volumePoints(bars, api.palette));
     api.chart.timeScale().setVisibleLogicalRange({
       from: bars.length - VISIBLE_BARS,
       to: bars.length + 4,
@@ -255,4 +261,4 @@ export function PriceChart({
       data-testid="price-chart"
     />
   );
-}
+});

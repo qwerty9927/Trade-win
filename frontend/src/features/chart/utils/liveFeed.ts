@@ -139,6 +139,11 @@ export function reconnectDelay(attempt: number, random: () => number = Math.rand
   return Math.round(ceiling * (0.5 + 0.5 * random()));
 }
 
+/** Whole seconds from `now` until `at` (both epoch ms), rounded up and never negative. */
+export function secondsUntil(at: number, now: number): number {
+  return Math.max(0, Math.ceil((at - now) / 1000));
+}
+
 export function liveSocketUrl(base: string, symbol: string): string {
   return `${base}/${encodeURIComponent(symbol)}`;
 }

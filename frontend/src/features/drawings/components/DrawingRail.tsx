@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
 import { DrawingsManagerPopover } from "@/features/drawings/components/DrawingsManagerPopover";
 import { ToolFlyout } from "@/features/drawings/components/ToolFlyout";
@@ -49,7 +49,7 @@ const DEFAULT_LAST_USED: Record<ToolSlotId, AnyRailToolId> = {
 };
 
 /** TradingView-style 52px Group 1 left drawing rail (Slots 1–7) and per-product drawing controls. */
-export function DrawingRail({
+export const DrawingRail = memo(function DrawingRail({
   symbol,
   drawings,
   drawingsSaving,
@@ -342,4 +342,4 @@ export function DrawingRail({
       )}
     </nav>
   );
-}
+});

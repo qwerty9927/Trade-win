@@ -1,5 +1,7 @@
 "use client";
 
+import { memo } from "react";
+
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { IntervalSelector } from "@/features/chart/components/header/IntervalSelector";
 import { LiveStatus } from "@/features/chart/components/header/LiveStatus";
@@ -18,7 +20,7 @@ type Props = {
 };
 
 /** Top toolbar: pair picker button, interval selector, live status and history reload. */
-export function ChartHeader({
+export const ChartHeader = memo(function ChartHeader({
   symbol,
   interval,
   feedStatus,
@@ -56,4 +58,4 @@ export function ChartHeader({
       </button>
     </header>
   );
-}
+});

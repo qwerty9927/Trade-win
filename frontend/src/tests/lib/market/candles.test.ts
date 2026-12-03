@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   type ChartBar,
   diffBars,
+  findBarAt,
   isUpBar,
   lastBar,
   mergeOlderBars,
@@ -87,5 +88,32 @@ describe("mergeOlderBars", () => {
 
     expect(mergeOlderBars([], current)).toBe(current);
     expect(mergeOlderBars([bar(0)], [])).toEqual([]);
+  });
+});
+
+describe("findBarAt", () => {
+  const bars: ChartBar[] = [60, 120, 180, 240].map((time) => ({
+    time,
+    open: 1,
+    high: 2,
+    low: 0.5,
+    close: 1.5,
+    volume: 3,
+  }));
+
+  it("returns the bar whose time matches exactly", () => {
+    expect(findBarAt(bars, 60)).toBe(bars[0]);
+    expect(findBarAt(bars, 180)).toBe(bars[2]);
+    expect(findBarAt(bars, 240)).toBe(bars[3]);
+  });
+
+  it("returns null when no bar has that time", () => {
+    expect(findBarAt(bars, 100)).toBeNull();
+    expect(findBarAt(bars, 0)).toBeNull();
+    expect(findBarAt(bars, 999)).toBeNull();
+  });
+
+  it("returns null for an empty series", () => {
+    expect(findBarAt([], 60)).toBeNull();
   });
 });

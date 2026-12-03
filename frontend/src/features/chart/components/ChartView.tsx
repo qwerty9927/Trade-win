@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { UtcClock } from "@/features/chart/components/footer/UtcClock";
 import { ChartHeader } from "@/features/chart/components/header/ChartHeader";
 import { ChartError, ChartSkeleton } from "@/features/chart/components/overlays/ChartStates";
 import { Legend } from "@/features/chart/components/overlays/Legend";
@@ -12,6 +13,7 @@ import { useLiveBars } from "@/features/chart/hooks/useLiveBars";
 import { useLiveFeed } from "@/features/chart/hooks/useLiveFeed";
 import { useMarketData } from "@/features/chart/hooks/useMarketData";
 import { useOlderBars } from "@/features/chart/hooks/useOlderBars";
+import { useRetryCountdown } from "@/features/chart/hooks/useRetryCountdown";
 import { tickerToStats } from "@/features/chart/utils/liveFeed";
 import {
   type AnyRailToolId,
@@ -27,7 +29,6 @@ import {
 } from "@/features/drawings";
 import { QuoteCard, SymbolPicker, WatchlistPanel } from "@/features/markets";
 import { PnlCalculatorPanel } from "@/features/pnl";
-import { useNow } from "@/hooks/useNow";
 import { type ChartBar, lastBar, mergeOlderBars } from "@/lib/market/candles";
 import { chartHref } from "@/lib/market/chartParams";
 import type { Interval } from "@/lib/market/intervals";
@@ -71,17 +72,19 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
   const handlers = useMemo(() => ({ onTrade, onResync: retry }), [onTrade, retry]);
   const feed = useLiveFeed(symbol, handlers);
   const drawingsStore = useDrawingsStore(symbol);
-  const now = useNow();
+  const {
+    update: updateDrawing,
+    remove: removeDrawing,
+    setAllVisible: setAllDrawingsVisible,
+    clearAll: clearAllDrawings,
+  } = drawingsStore;
+  const retryIn = useRetryCountdown(feed.retryAt);
 
   const market = markets.find((m) => m.id === symbol);
   const increment = market?.price_increment ?? "0.01";
   const latest = bars ? lastBar(bars) : null;
   const restStats = data.status === "ready" ? data.stats : null;
   const stats = feed.ticker ? tickerToStats(feed.ticker) : restStats;
-  const retryIn =
-    feed.retryAt !== null && now
-      ? Math.max(0, Math.ceil((feed.retryAt - now.getTime()) / 1000))
-      : null;
   const lastCandleAt = latest
     ? `${formatUtcClock(new Date(latest.time * 1000)).slice(0, 5)} UTC`
     : null;
@@ -89,6 +92,10 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
   const selectedDrawing =
     drawingsStore.drawings.find((d) => d.id === selectedDrawingId) ?? null;
   const lastPrice = stats ? Number(stats.last) : (latest?.close ?? null);
+  const plannedPosition = useMemo(
+    () => (selectedDrawing ? plannedPositionOf(selectedDrawing) : null),
+    [selectedDrawing],
+  );
 
   useEffect(() => {
     window.history.replaceState(null, "", chartHref({ symbol, interval }));
@@ -133,6 +140,26 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
     [favorites],
   );
 
+  const openPicker = useCallback(() => setPickerOpen(true), []);
+  const closePicker = useCallback(() => setPickerOpen(false), []);
+  const toggleFavoritesBar = useCallback(() => setShowFavoritesBar((v) => !v), []);
+  const toggleLongPressTooltip = useCallback(() => setValuesTooltipOnLongPress((v) => !v), []);
+
+  const handleCancelActiveDraft = useCallback(() => {
+    cancelDraftRef.current();
+    setActiveToolId(lastCursorToolId);
+  }, [lastCursorToolId]);
+
+  const handleSelectDrawing = useCallback((id: string | null) => {
+    setSelectedDrawingId(id);
+    if (!id) setIsEditingLabel(false);
+  }, []);
+
+  const handleCloseInspector = useCallback(() => {
+    setSelectedDrawingId(null);
+    setIsEditingLabel(false);
+  }, []);
+
   const handleRegisterCancelDraft = useCallback((fn: () => void) => {
     cancelDraftRef.current = fn;
   }, []);
@@ -148,9 +175,9 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
         setSelectedDrawingId(null);
         setIsEditingLabel(false);
       }
-      void drawingsStore.update(drawingId, { visible });
+      void updateDrawing(drawingId, { visible });
     },
-    [drawingsStore, selectedDrawingId],
+    [updateDrawing, selectedDrawingId],
   );
 
   const handleSetAllVisible = useCallback(
@@ -159,9 +186,9 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
         setSelectedDrawingId(null);
         setIsEditingLabel(false);
       }
-      void drawingsStore.setAllVisible(visible);
+      void setAllDrawingsVisible(visible);
     },
-    [drawingsStore],
+    [setAllDrawingsVisible],
   );
 
   const handleDeleteDrawing = useCallback(
@@ -170,19 +197,19 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
         setSelectedDrawingId(null);
         setIsEditingLabel(false);
       }
-      void drawingsStore.remove(drawingId);
+      void removeDrawing(drawingId);
     },
-    [drawingsStore, selectedDrawingId],
+    [removeDrawing, selectedDrawingId],
   );
 
   const handleClearAllDrawings = useCallback(async () => {
-    const cleared = await drawingsStore.clearAll();
+    const cleared = await clearAllDrawings();
     if (cleared) {
       setSelectedDrawingId(null);
       setIsEditingLabel(false);
     }
     return cleared;
-  }, [drawingsStore]);
+  }, [clearAllDrawings]);
 
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
@@ -191,7 +218,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
         interval={interval}
         feedStatus={feed.status}
         retryIn={retryIn}
-        onOpenPicker={() => setPickerOpen(true)}
+        onOpenPicker={openPicker}
         onSelectInterval={selectInterval}
         onReload={retry}
       />
@@ -208,16 +235,10 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
           valuesTooltipOnLongPress={valuesTooltipOnLongPress}
           onSelectTool={handleSelectTool}
           onToggleFavorite={handleToggleFavorite}
-          onToggleShowFavoritesBar={() => setShowFavoritesBar((v) => !v)}
-          onToggleLongPressTooltip={() => setValuesTooltipOnLongPress((v) => !v)}
-          onCancelActiveDraft={() => {
-            cancelDraftRef.current();
-            setActiveToolId(lastCursorToolId);
-          }}
-          onSelectDrawing={(id) => {
-            setSelectedDrawingId(id);
-            if (!id) setIsEditingLabel(false);
-          }}
+          onToggleShowFavoritesBar={toggleFavoritesBar}
+          onToggleLongPressTooltip={toggleLongPressTooltip}
+          onCancelActiveDraft={handleCancelActiveDraft}
+          onSelectDrawing={handleSelectDrawing}
           onToggleDrawingVisible={handleToggleDrawingVisible}
           onSetAllVisible={handleSetAllVisible}
           onDeleteDrawing={handleDeleteDrawing}
@@ -238,7 +259,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                 message={data.message}
                 httpStatus={data.httpStatus}
                 onRetry={retry}
-                onChoosePair={() => setPickerOpen(true)}
+                onChoosePair={openPicker}
               />
             )}
             {bars !== null && bars.length > 0 && (
@@ -257,10 +278,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                   activeToolId={activeToolId}
                   drawings={drawingsStore.drawings}
                   selectedDrawingId={selectedDrawingId}
-                  onSelectDrawing={(id) => {
-                    setSelectedDrawingId(id);
-                    if (!id) setIsEditingLabel(false);
-                  }}
+                  onSelectDrawing={handleSelectDrawing}
                   onToolComplete={handleToolComplete}
                   onCreateDrawing={drawingsStore.create}
                   onUpdateDrawing={drawingsStore.update}
@@ -287,10 +305,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                     onDelete={drawingsStore.remove}
                     positionAccount={positionAccount}
                     onChangePositionAccount={writePositionAccount}
-                    onClose={() => {
-                      setSelectedDrawingId(null);
-                      setIsEditingLabel(false);
-                    }}
+                    onClose={handleCloseInspector}
                   />
                 )}
               </>
@@ -329,7 +344,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                     : `${drawingsStore.drawings.length} drawings`}
               </span>
             </div>
-            <span>{now ? formatUtcClock(now) : ""}</span>
+            <UtcClock />
           </footer>
         </main>
 
@@ -365,7 +380,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
               priceIncrement={market?.price_increment}
               lastPrice={lastPrice}
               defaultFeeRatePct={positionAccount.feeRatePct}
-              plannedPosition={selectedDrawing ? plannedPositionOf(selectedDrawing) : null}
+              plannedPosition={plannedPosition}
             />
           </div>
           <QuoteCard symbol={symbol} market={market} stats={stats} />
@@ -378,7 +393,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
           marketsError={marketsError}
           current={symbol}
           onSelect={selectSymbol}
-          onClose={() => setPickerOpen(false)}
+          onClose={closePicker}
         />
       )}
     </div>

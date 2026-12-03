@@ -7,6 +7,7 @@ import {
   liveSocketUrl,
   parseLiveMessage,
   reconnectDelay,
+  secondsUntil,
   tickerToStats,
 } from "@/features/chart/utils/liveFeed";
 import type { ChartBar } from "@/lib/market/candles";
@@ -153,5 +154,17 @@ describe("limits", () => {
       });
       expect(parseLiveMessage(raw)).toBeNull();
     }
+  });
+});
+
+describe("secondsUntil", () => {
+  it("rounds the remaining time up to whole seconds", () => {
+    expect(secondsUntil(10_000, 7_500)).toBe(3);
+    expect(secondsUntil(10_000, 9_001)).toBe(1);
+  });
+
+  it("never goes below zero once the moment has passed", () => {
+    expect(secondsUntil(10_000, 10_000)).toBe(0);
+    expect(secondsUntil(10_000, 12_000)).toBe(0);
   });
 });

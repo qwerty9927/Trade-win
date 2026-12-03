@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 
 import { NumberInput } from "@/components/ui/NumberInput";
 import {
@@ -32,7 +32,7 @@ type Props = {
 const SIDES: readonly TradeSide[] = ["long", "short"];
 
 /** Calculator for the P&L of one trade on the current symbol, with live exit pricing. */
-export function PnlCalculatorPanel({
+export const PnlCalculatorPanel = memo(function PnlCalculatorPanel({
   symbol,
   priceIncrement,
   lastPrice,
@@ -188,7 +188,7 @@ export function PnlCalculatorPanel({
       <p className="mt-auto text-[10px] text-muted">Estimate only; fees are a flat % of each side. Not tax advice.</p>
     </section>
   );
-}
+});
 
 function resolveQty(mode: SizeMode, size: number | null, entry: number | null, feeRatePct: number): number | null {
   if (size === null) return null;
