@@ -12,6 +12,8 @@ from api.routes import create_app
 from api.state import AppState
 from application.services.drawing_service import DrawingService
 from application.services.fill_service import FillService
+from application.services.futures_fill_service import FuturesFillService
+from application.services.futures_position_service import FuturesPositionService
 from application.services.live_market_hub import LiveMarketHub
 from application.services.market_service import MarketService
 from application.services.pnl_service import PnlService
@@ -20,6 +22,7 @@ from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
 from application.use_cases.get_candles import GetCandles
 from application.use_cases.record_fill import RecordFill
+from application.use_cases.record_futures_fill import RecordFuturesFill
 from config.settings import Settings
 from infrastructure.database.mongo import (
     MongoHealth,
@@ -36,6 +39,9 @@ from infrastructure.repositories.drawing_repository_impl import (
     MongoDrawingRepository,
 )
 from infrastructure.repositories.fill_repository_impl import MongoFillRepository
+from infrastructure.repositories.futures_fill_repository_impl import (
+    MongoFuturesFillRepository,
+)
 from infrastructure.repositories.watchlist_repository_impl import (
     MongoWatchlistRepository,
 )
@@ -92,6 +98,7 @@ async def _app_lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
         repository = MongoWatchlistRepository(db)
         drawing_repository = MongoDrawingRepository(db)
         fill_repository = MongoFillRepository(db)
+        futures_fill_repository = MongoFuturesFillRepository(db)
         markets = MarketService(coinbase, settings.markets_cache_ttl)
         fastapi_app.state.container = AppState(
             live=live,
@@ -110,6 +117,9 @@ async def _app_lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
             fills=FillService(fill_repository),
             record_fill=RecordFill(fill_repository),
             pnl=PnlService(fill_repository),
+            futures_fills=FuturesFillService(futures_fill_repository),
+            record_futures_fill=RecordFuturesFill(futures_fill_repository),
+            futures_position=FuturesPositionService(futures_fill_repository),
             database_health=MongoHealth(db),
         )
         yield

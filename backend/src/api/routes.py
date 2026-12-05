@@ -12,6 +12,8 @@ from api.error_response import (
 from api.handlers import (
     drawing_handler,
     fill_handler,
+    futures_fill_handler,
+    futures_position_handler,
     health_handler,
     live_handler,
     market_handler,
@@ -51,4 +53,6 @@ def create_app(
     app.include_router(drawing_handler.router, prefix=API_PREFIX)
     app.include_router(fill_handler.router, prefix=API_PREFIX)
     app.include_router(pnl_handler.router, prefix=API_PREFIX)
+    app.include_router(futures_fill_handler.router, prefix=API_PREFIX)
+    app.include_router(futures_position_handler.router, prefix=API_PREFIX)
     return app

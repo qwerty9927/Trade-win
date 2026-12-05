@@ -18,6 +18,7 @@ from conftest import (
     InMemoryWatchlistRepository,
     build_test_app,
     fill_state,
+    futures_fill_state,
     market_state,
     send_request,
 )
@@ -328,6 +329,7 @@ async def test_database_error_returns_503_without_internals() -> None:
             drawings=DrawingService(broken_repo),
             create_drawing=CreateDrawing(broken_repo),
             **fill_state(),
+            **futures_fill_state(),
             database_health=FakeHealth(up=False),
         ),
         ["http://localhost:3000"],

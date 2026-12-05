@@ -1,16 +1,14 @@
 """Trade journal request/response schemas and their validation into domain inputs."""
 
-from collections.abc import Callable
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, field_serializer
+from pydantic import BaseModel, ConfigDict
 
-from api.dto.common import join_validation_errors
+from api.dto.common import DecimalModel, attempt_parse, join_validation_errors
 from domain.constants.fill import DEFAULT_FILL_PAGE_LIMIT
 from domain.entities.fill import Fill, NewFill
 from domain.entities.pnl import OpenLot, PnlSummary
-from domain.errors import ValidationError
 from domain.value_objects.pnl_settings import CostBasisMethod, FeeMode
 from domain.value_objects.product_id import ProductId
 from domain.value_objects.trade import (
@@ -20,7 +18,7 @@ from domain.value_objects.trade import (
     parse_non_negative_decimal,
     parse_positive_decimal,
 )
-from shared.helpers import ensure_utc, format_decimal
+from shared.helpers import ensure_utc
 from shared.pagination import MAX_PAGE, MAX_PAGE_SIZE, Pagination
 
 NOT_TAX_ADVICE = (
@@ -30,8 +28,8 @@ NOT_TAX_ADVICE = (
 _MICROS_PER_MILLI = 1000
 
 
-class FillCreate(BaseModel):
-    """Request payload for recording one fill (price, size and commission as decimals)."""
+class FillPayload(BaseModel):
+    """Fields shared by the spot and futures fill payloads (decimals for money)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -45,17 +43,17 @@ class FillCreate(BaseModel):
     trade_type: str = TradeType.FILL.value
     original_trade_id: str | None = None
 
-    def to_domain(self) -> NewFill:
-        """Validate all fields and convert into `NewFill`."""
-        trade_id, trade_id_err = _attempt(lambda: TradeId.parse(self.trade_id))
-        product, product_err = _attempt(lambda: ProductId.parse(self.product_id))
-        side, side_err = _attempt(lambda: TradeSide.parse(self.side))
-        price, price_err = _attempt(lambda: parse_positive_decimal(self.price, "price"))
-        size, size_err = _attempt(lambda: parse_positive_decimal(self.size, "size"))
-        commission, commission_err = _attempt(
+    def validated_fill(self, extra_errors: list[str | None]) -> NewFill:
+        """Validate the shared fields into `NewFill`, reporting `extra_errors` alongside."""
+        trade_id, trade_id_err = attempt_parse(lambda: TradeId.parse(self.trade_id))
+        product, product_err = attempt_parse(lambda: ProductId.parse(self.product_id))
+        side, side_err = attempt_parse(lambda: TradeSide.parse(self.side))
+        price, price_err = attempt_parse(lambda: parse_positive_decimal(self.price, "price"))
+        size, size_err = attempt_parse(lambda: parse_positive_decimal(self.size, "size"))
+        commission, commission_err = attempt_parse(
             lambda: parse_non_negative_decimal(self.commission, "commission")
         )
-        trade_type, type_err = _attempt(lambda: TradeType.parse(self.trade_type))
+        trade_type, type_err = attempt_parse(lambda: TradeType.parse(self.trade_type))
         original, original_err = self._parse_original(trade_type, trade_id)
         errors = [
             trade_id_err,
@@ -66,6 +64,7 @@ class FillCreate(BaseModel):
             commission_err,
             type_err,
             original_err,
+            *extra_errors,
         ]
 
         if any(err is not None for err in errors):
@@ -99,13 +98,21 @@ class FillCreate(BaseModel):
 
         if self.original_trade_id is None:
             return (None, "original_trade_id: required for REVERSAL and CORRECTION")
-        original, err = _attempt(
+        original, err = attempt_parse(
             lambda: TradeId.parse(self.original_trade_id or "", field="original_trade_id")
         )
 
         if original is not None and original == trade_id:
             return (None, "original_trade_id: must differ from trade_id")
         return (original, err)
+
+
+class FillCreate(FillPayload):
+    """Request payload for recording one spot fill (price, size and commission as decimals)."""
+
+    def to_domain(self) -> NewFill:
+        """Validate all fields and convert into `NewFill`."""
+        return self.validated_fill([])
 
 
 class FillListQuery(BaseModel):
@@ -123,7 +130,7 @@ class FillListQuery(BaseModel):
         product_err: str | None = None
 
         if self.product_id is not None:
-            product, product_err = _attempt(lambda: ProductId.parse(self.product_id or ""))
+            product, product_err = attempt_parse(lambda: ProductId.parse(self.product_id or ""))
         page = 1 if self.page is None else self.page
         limit = DEFAULT_FILL_PAGE_LIMIT if self.limit is None else self.limit
         page_err = f"page: must be between 1 and {MAX_PAGE}" if not 1 <= page <= MAX_PAGE else None
@@ -149,13 +156,13 @@ class PnlQuery(BaseModel):
 
     def to_domain(self) -> tuple[CostBasisMethod, FeeMode, Decimal | None]:
         """Validate method, fee mode and the optional positive market price."""
-        method, method_err = _attempt(lambda: CostBasisMethod.parse(self.method))
-        fee_mode, fee_err = _attempt(lambda: FeeMode.parse(self.fee_mode))
+        method, method_err = attempt_parse(lambda: CostBasisMethod.parse(self.method))
+        fee_mode, fee_err = attempt_parse(lambda: FeeMode.parse(self.fee_mode))
         market_price: Decimal | None = None
         price_err: str | None = None
 
         if self.market_price is not None:
-            market_price, price_err = _attempt(
+            market_price, price_err = attempt_parse(
                 lambda: parse_positive_decimal(self.market_price or Decimal(0), "market_price")
             )
 
@@ -165,15 +172,7 @@ class PnlQuery(BaseModel):
         return (method, fee_mode, market_price)
 
 
-class _DecimalModel(BaseModel):
-    """Serializes every `Decimal` field as a fixed-point string in JSON."""
-
-    @field_serializer("*", when_used="json")
-    def _serialize(self, value: object) -> object:
-        return format_decimal(value) if isinstance(value, Decimal) else value
-
-
-class FillRead(_DecimalModel):
+class FillRead(DecimalModel):
     """Response representation of a recorded fill."""
 
     trade_id: str
@@ -206,7 +205,7 @@ class FillRead(_DecimalModel):
         )
 
 
-class OpenLotRead(_DecimalModel):
+class OpenLotRead(DecimalModel):
     """Response representation of a remaining FIFO lot."""
 
     trade_id: str
@@ -222,7 +221,7 @@ class OpenLotRead(_DecimalModel):
         )
 
 
-class PnlRead(_DecimalModel):
+class PnlRead(DecimalModel):
     """P&L summary for one product in its quote currency. Not tax advice.
 
     `open_lots` is filled for the FIFO method only. `market_value` and
@@ -261,13 +260,6 @@ class PnlRead(_DecimalModel):
             fill_count=summary.fill_count,
             open_lots=[OpenLotRead.from_domain(lot) for lot in summary.open_lots],
         )
-
-
-def _attempt[T](parse: Callable[[], T]) -> tuple[T | None, str | None]:
-    try:
-        return (parse(), None)
-    except ValidationError as exc:
-        return (None, str(exc))
 
 
 def _to_stored_time(value: datetime) -> datetime:
