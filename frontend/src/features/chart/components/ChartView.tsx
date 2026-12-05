@@ -20,17 +20,16 @@ import {
   FavoritesFloatingBar,
   useDrawingFavorites,
   useDrawingsStore,
-  plannedPositionOf,
   usePositionAccount,
   writeFavorites,
   writePositionAccount,
 } from "@/features/drawings";
 import { QuoteCard, SymbolPicker, WatchlistPanel } from "@/features/markets";
-import { type FuturesPositionStore, PnlCalculatorPanel, useFuturesPosition } from "@/features/pnl";
+import { type FuturesPositionStore, PnlPanel, fillBoxes, useFuturesPosition } from "@/features/pnl";
 import { useNow } from "@/hooks/useNow";
 import { type ChartBar, lastBar, mergeOlderBars } from "@/lib/market/candles";
 import { chartHref } from "@/lib/market/chartParams";
-import type { Interval } from "@/lib/market/intervals";
+import { type Interval, intervalSeconds } from "@/lib/market/intervals";
 import { formatPrice, formatUtcClock } from "@/lib/utils/format";
 import type { Market } from "@/types/market";
 
@@ -72,6 +71,10 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
   const feed = useLiveFeed(symbol, handlers);
   const drawingsStore = useDrawingsStore(symbol);
   const futuresPosition = useFuturesPosition(symbol);
+  const positionBoxes = useMemo(
+    () => fillBoxes(futuresPosition.fills, intervalSeconds(interval)),
+    [futuresPosition.fills, interval],
+  );
   const now = useNow();
 
   const market = markets.find((m) => m.id === symbol);
@@ -271,6 +274,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                   positionAccount={positionAccount}
                   onNeedOlderBars={loadOlder}
                   entryLine={entryLineOf(futuresPosition)}
+                  fillBoxes={positionBoxes}
                 />
                 {showFavoritesBar && favorites.length > 0 && (
                   <FavoritesFloatingBar
@@ -361,13 +365,11 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
             className="min-h-0 flex-1 flex-col data-[shown]:flex"
             data-shown={sideTab === "pnl" || undefined}
           >
-            <PnlCalculatorPanel
+            <PnlPanel
               key={symbol}
               symbol={symbol}
               priceIncrement={market?.price_increment}
               lastPrice={lastPrice}
-              defaultFeeRatePct={positionAccount.feeRatePct}
-              plannedPosition={selectedDrawing ? plannedPositionOf(selectedDrawing) : null}
               futuresPosition={futuresPosition}
             />
           </div>

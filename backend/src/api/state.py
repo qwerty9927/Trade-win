@@ -19,6 +19,7 @@ from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
 from application.use_cases.record_fill import RecordFill
 from application.use_cases.record_futures_fill import RecordFuturesFill
+from application.use_cases.update_futures_fill import UpdateFuturesFill
 
 
 @dataclass(slots=True)
@@ -37,6 +38,7 @@ class AppState:
     futures_fills: FuturesFillService
     record_futures_fill: RecordFuturesFill
     futures_position: FuturesPositionService
+    update_futures_fill: UpdateFuturesFill
     database_health: DatabaseHealth
 
 
@@ -109,6 +111,13 @@ def get_futures_position_service(
 ) -> FuturesPositionService:
     """Provide `FuturesPositionService` for `/futures-position` endpoints."""
     return state.futures_position
+
+
+def get_update_futures_fill(
+    state: Annotated[AppState, Depends(get_state)],
+) -> UpdateFuturesFill:
+    """Provide `UpdateFuturesFill` use case for PATCH `/futures-fills/{trade_id}`."""
+    return state.update_futures_fill
 
 
 def get_database_health(state: Annotated[AppState, Depends(get_state)]) -> DatabaseHealth:

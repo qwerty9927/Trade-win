@@ -5,6 +5,7 @@ vi.mock("next/server", () => ({
 }));
 
 import { GET as getFills, POST as postFill } from "@/app/api/futures-fills/route";
+import { PATCH as patchFill } from "@/app/api/futures-fills/[tradeId]/route";
 import { GET as getPosition } from "@/app/api/futures-position/[productId]/route";
 
 const okEnvelope = () => Response.json({ success: true, data: [], error: null, meta: null });
@@ -68,5 +69,25 @@ describe("futures journal route handlers", () => {
 
     expect(res.status).toBe(200);
     expect(fetchMock.mock.calls[0]?.[0]).toBe("http://localhost:8000/api/v1/futures-position/ETH-USD");
+  });
+
+  it("forwards a fill edit and rejects a bad trade id or malformed JSON", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ success: true, data: {}, error: null, meta: null }));
+    vi.stubGlobal("fetch", fetchMock);
+    const patch = (tradeId: string, body: string) =>
+      patchFill(new Request("http://localhost:3000/api/futures-fills/x", { method: "PATCH", body }), {
+        params: Promise.resolve({ tradeId }),
+      });
+
+    const ok = await patch("manual-1", '{"show_on_chart":false}');
+    const badId = await patch("has space", "{}");
+    const malformed = await patch("manual-1", "{bad");
+
+    expect(ok.status).toBe(200);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://localhost:8000/api/v1/futures-fills/manual-1");
+    expect(init.method).toBe("PATCH");
+    expect([badId.status, malformed.status]).toEqual([422, 400]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

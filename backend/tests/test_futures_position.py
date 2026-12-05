@@ -1,5 +1,6 @@
 """Unit tests for the USDⓈ-M futures net position calculator and its value objects."""
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -9,6 +10,7 @@ from domain.entities.futures_fill import FuturesFill, NewFuturesFill
 from domain.entities.futures_position import PositionSide
 from domain.errors import ValidationError
 from domain.services.futures_position import compute_futures_position
+from domain.value_objects.exit_levels import ExitLevels
 from domain.value_objects.leverage import Leverage
 from domain.value_objects.product_id import ProductId
 from domain.value_objects.trade import TradeId, TradeSide, TradeType
@@ -247,3 +249,48 @@ def test_same_trade_as_compares_leverage_too() -> None:
             trade_time=replay.trade_time,
         )
     )
+
+
+@pytest.mark.parametrize(
+    ("side", "take_profit", "stop_loss"),
+    [("BUY", "110", "95"), ("SELL", "90", "105")],
+)
+def test_exit_levels_accept_take_profit_and_stop_loss_on_the_right_sides(
+    side: str, take_profit: str, stop_loss: str
+) -> None:
+    levels = ExitLevels.parse(
+        TradeSide(side), Decimal("100"), Decimal(take_profit), Decimal(stop_loss)
+    )
+
+    assert levels == ExitLevels(Decimal(take_profit), Decimal(stop_loss))
+
+
+def test_exit_levels_are_optional_as_a_pair() -> None:
+    assert ExitLevels.parse(TradeSide.BUY, Decimal("100"), None, None) is None
+
+    with pytest.raises(ValidationError, match="both"):
+        ExitLevels.parse(TradeSide.BUY, Decimal("100"), Decimal("110"), None)
+
+
+@pytest.mark.parametrize(
+    ("side", "take_profit", "stop_loss", "message"),
+    [
+        ("BUY", "90", "95", "take_profit: must be above the price for a BUY"),
+        ("BUY", "110", "100", "stop_loss: must be below the price for a BUY"),
+        ("SELL", "110", "105", "take_profit: must be below the price for a SELL"),
+        ("SELL", "90", "95", "stop_loss: must be above the price for a SELL"),
+        ("BUY", "110", "0", "stop_loss: must be a finite decimal greater than 0"),
+    ],
+)
+def test_exit_levels_reject_levels_on_the_wrong_side(
+    side: str, take_profit: str, stop_loss: str, message: str
+) -> None:
+    with pytest.raises(ValidationError, match=message):
+        ExitLevels.parse(TradeSide(side), Decimal("100"), Decimal(take_profit), Decimal(stop_loss))
+
+
+def test_exit_levels_do_not_change_the_position() -> None:
+    plain = _fill("a", "BUY", "1", "100", minute=0)
+    with_levels = replace(plain, exit_levels=ExitLevels(Decimal("120"), Decimal("90")))
+
+    assert compute_futures_position(BTC, [plain]) == compute_futures_position(BTC, [with_levels])

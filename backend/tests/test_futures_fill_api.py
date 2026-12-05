@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import FastAPI
 
 from conftest import API, build_test_app, send_request
-from domain.entities.futures_fill import FuturesFill, NewFuturesFill
+from domain.entities.futures_fill import FuturesFill, FuturesFillPatch, NewFuturesFill
 from domain.value_objects.product_id import ProductId
 from domain.value_objects.trade import TradeId
 from shared.errors import DatabaseError
@@ -24,6 +24,9 @@ class _BrokenFuturesFillRepository:
         raise DatabaseError("secret")
 
     async def list_for_product(self, product_id: ProductId, limit: int) -> list[FuturesFill]:
+        raise DatabaseError("secret")
+
+    async def update(self, trade_id: TradeId, patch: FuturesFillPatch) -> FuturesFill | None:
         raise DatabaseError("secret")
 
 
@@ -278,3 +281,123 @@ async def test_openapi_docs_say_nothing_is_sent_to_an_exchange() -> None:
     position_doc = schema["paths"][f"{API}/futures-position/{{product_id}}"]["get"]["description"]
     assert "nothing is sent to an exchange" in record_doc
     assert "Not investment advice" in position_doc
+
+
+async def _patch(app: FastAPI, trade_id: str, body: dict[str, Any]) -> tuple[int, Any]:
+    return await send_request(app, "PATCH", f"{API}/futures-fills/{trade_id}", body)
+
+
+async def test_record_with_take_profit_and_stop_loss() -> None:
+    app = build_test_app()
+
+    status_code, body = await _record(
+        app, _payload("f-1", "BUY", "1", "100", take_profit="120.5", stop_loss="95")
+    )
+
+    assert status_code == 201
+    data = body["data"]
+    assert (data["take_profit"], data["stop_loss"], data["show_on_chart"]) == (
+        "120.5",
+        "95",
+        True,
+    )
+
+
+async def test_record_without_exit_levels_returns_nulls() -> None:
+    app = build_test_app()
+
+    _, body = await _record(app, _payload("f-1", "SELL", "1", "100"))
+
+    assert (body["data"]["take_profit"], body["data"]["stop_loss"]) == (None, None)
+
+
+async def test_record_rejects_one_sided_or_misplaced_exit_levels() -> None:
+    app = build_test_app()
+
+    one_sided, one_body = await _record(app, _payload("f-1", "BUY", "1", "100", take_profit="110"))
+    wrong_side, wrong_body = await _record(
+        app, _payload("f-2", "SELL", "1", "100", take_profit="110", stop_loss="90")
+    )
+
+    assert (one_sided, wrong_side) == (422, 422)
+    assert "both" in one_body["error"]
+    assert "take_profit: must be below the price for a SELL" in wrong_body["error"]
+
+
+async def test_replay_ignores_exit_levels_and_keeps_the_stored_ones() -> None:
+    app = build_test_app()
+    payload = _payload("f-1", "BUY", "1", "100", take_profit="110", stop_loss="90")
+    await _record(app, payload)
+
+    status_code, body = await _record(app, {**payload, "take_profit": "130"})
+
+    assert status_code == 200
+    assert body["data"]["take_profit"] == "110"
+
+
+async def test_patch_edits_clears_and_hides_exit_levels() -> None:
+    app = build_test_app()
+    await _record(app, _payload("f-1", "BUY", "1", "100", take_profit="110", stop_loss="90"))
+
+    edited, edited_body = await _patch(app, "f-1", {"take_profit": "125", "stop_loss": "95"})
+    hidden, hidden_body = await _patch(app, "f-1", {"show_on_chart": False})
+    cleared, cleared_body = await _patch(app, "f-1", {"clear_exit_levels": True})
+    _, fetched = await send_request(app, "GET", f"{API}/futures-fills/f-1")
+
+    assert (edited, hidden, cleared) == (200, 200, 200)
+    assert (edited_body["data"]["take_profit"], edited_body["data"]["stop_loss"]) == ("125", "95")
+    assert hidden_body["data"]["show_on_chart"] is False
+    assert hidden_body["data"]["take_profit"] == "125"
+    assert cleared_body["data"]["take_profit"] is None
+    assert fetched["data"]["show_on_chart"] is False
+
+
+async def test_patch_checks_levels_against_the_stored_fill() -> None:
+    app = build_test_app()
+    await _record(app, _payload("f-1", "BUY", "1", "100"))
+
+    status_code, body = await _patch(app, "f-1", {"take_profit": "90", "stop_loss": "80"})
+
+    assert status_code == 422
+    assert "take_profit: must be above the price for a BUY" in body["error"]
+
+
+async def test_patch_rejects_bad_payloads() -> None:
+    app = build_test_app()
+    await _record(app, _payload("f-1", "BUY", "1", "100"))
+
+    one_sided, _ = await _patch(app, "f-1", {"stop_loss": "90"})
+    conflicting, conflict_body = await _patch(
+        app, "f-1", {"clear_exit_levels": True, "take_profit": "110", "stop_loss": "90"}
+    )
+    unknown_field, _ = await _patch(app, "f-1", {"price": "1"})
+    not_bool, _ = await _patch(app, "f-1", {"show_on_chart": "no"})
+
+    assert (one_sided, conflicting, unknown_field, not_bool) == (422, 422, 422, 422)
+    assert "clear_exit_levels" in conflict_body["error"]
+
+
+async def test_patch_missing_fill_is_404_and_adjustment_is_422() -> None:
+    app = build_test_app()
+    await _record(app, _payload("f-1", "BUY", "1", "100"))
+    await _record(
+        app,
+        _payload("r-1", "BUY", "1", "100", trade_type="REVERSAL", original_trade_id="f-1"),
+    )
+
+    missing, _ = await _patch(app, "nope", {"show_on_chart": False})
+    adjustment, body = await _patch(app, "r-1", {"show_on_chart": False})
+
+    assert missing == 404
+    assert adjustment == 422
+    assert "FILL" in body["error"]
+
+
+async def test_empty_patch_returns_the_fill_unchanged() -> None:
+    app = build_test_app()
+    await _record(app, _payload("f-1", "BUY", "1", "100"))
+
+    status_code, body = await _patch(app, "f-1", {})
+
+    assert status_code == 200
+    assert body["data"]["trade_id"] == "f-1"

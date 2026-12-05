@@ -7,8 +7,14 @@ import {
   fetchFuturesPosition,
   recordFuturesFill,
   reverseFuturesFill,
+  updateFuturesFill,
 } from "@/features/pnl/services/futuresJournalApi";
-import type { FuturesFill, FuturesFillInput, FuturesPosition } from "@/features/pnl/types/futuresJournal";
+import type {
+  FuturesFill,
+  FuturesFillChanges,
+  FuturesFillInput,
+  FuturesPosition,
+} from "@/features/pnl/types/futuresJournal";
 import { isAbort } from "@/lib/api/browserClient";
 
 export interface FuturesPositionStore {
@@ -21,6 +27,8 @@ export interface FuturesPositionStore {
   /** Records a fill; resolves true once it is stored and the position reloaded. */
   readonly record: (input: Omit<FuturesFillInput, "productId">) => Promise<boolean>;
   readonly reverse: (fill: FuturesFill) => Promise<boolean>;
+  /** Edits a fill's take profit / stop loss or chart visibility. */
+  readonly update: (tradeId: string, changes: FuturesFillChanges) => Promise<boolean>;
   readonly clearError: () => void;
 }
 
@@ -75,6 +83,12 @@ export function useFuturesPosition(symbol: string): FuturesPositionStore {
     [mutate],
   );
 
+  const update = useCallback(
+    (tradeId: string, changes: FuturesFillChanges) =>
+      mutate(() => updateFuturesFill(tradeId, changes), "Failed to update the fill"),
+    [mutate],
+  );
+
   const clearError = useCallback(() => setMutationError(null), []);
   const current = loaded !== null && loaded.symbol === symbol ? loaded : null;
 
@@ -86,6 +100,7 @@ export function useFuturesPosition(symbol: string): FuturesPositionStore {
     error: mutationError ?? current?.loadError ?? null,
     record,
     reverse,
+    update,
     clearError,
   };
 }

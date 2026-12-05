@@ -5,16 +5,27 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from api.dto.fill import FillListQuery
-from api.dto.futures_fill import NOT_SENT_TO_AN_EXCHANGE, FuturesFillCreate, FuturesFillRead
-from api.state import get_futures_fill_service, get_record_futures_fill
+from api.dto.futures_fill import (
+    NOT_SENT_TO_AN_EXCHANGE,
+    FuturesFillCreate,
+    FuturesFillRead,
+    FuturesFillUpdate,
+)
+from api.state import (
+    get_futures_fill_service,
+    get_record_futures_fill,
+    get_update_futures_fill,
+)
 from application.services.futures_fill_service import FuturesFillService
 from application.use_cases.record_futures_fill import RecordFuturesFill
+from application.use_cases.update_futures_fill import UpdateFuturesFill
 from domain.value_objects.trade import TradeId
 from shared.response import ApiResponse, PageMeta
 
 _FillListQueryDep = Annotated[FillListQuery, Query()]
 _FuturesFillServiceDep = Annotated[FuturesFillService, Depends(get_futures_fill_service)]
 _RecordFuturesFillDep = Annotated[RecordFuturesFill, Depends(get_record_futures_fill)]
+_UpdateFuturesFillDep = Annotated[UpdateFuturesFill, Depends(get_update_futures_fill)]
 
 router = APIRouter(prefix="/futures-fills", tags=["futures journal"])
 
@@ -36,7 +47,8 @@ async def list_futures_fills(
     status_code=status.HTTP_201_CREATED,
     response_model=ApiResponse[FuturesFillRead],
     description=(
-        "Record one of your own USDⓈ-M futures fills with its leverage (1-125). A `BUY` adds "
+        "Record one of your own USDⓈ-M futures fills with its leverage (1-125) and, "
+        "optionally, the take profit and stop loss you planned (both or neither). A `BUY` adds "
         "to a long or reduces a short; a `SELL` does the opposite. `trade_id` is unique: "
         "sending the same trade again returns 200 with the stored fill, and different data "
         "under a taken `trade_id` returns 409. A `REVERSAL` cancels `original_trade_id`; a "
@@ -63,4 +75,23 @@ async def get_futures_fill(
 ) -> ApiResponse[FuturesFillRead]:
     """Fetch one recorded futures fill by its trade id."""
     fill = await service.get(TradeId.parse(trade_id))
+    return ApiResponse.ok(FuturesFillRead.from_domain(fill))
+
+
+@router.patch(
+    "/{trade_id}",
+    response_model=ApiResponse[FuturesFillRead],
+    description=(
+        "Edit a fill's take profit / stop loss (both, or `clear_exit_levels`) and whether "
+        "its position box shows on the chart. Trade data (side, price, size, leverage) "
+        "never changes; REVERSAL and CORRECTION entries can't be edited."
+    ),
+)
+async def update_futures_fill(
+    trade_id: str,
+    payload: FuturesFillUpdate,
+    use_case: _UpdateFuturesFillDep,
+) -> ApiResponse[FuturesFillRead]:
+    """Update a futures fill's display settings."""
+    fill = await use_case.execute(TradeId.parse(trade_id), payload.to_domain())
     return ApiResponse.ok(FuturesFillRead.from_domain(fill))
