@@ -14,6 +14,9 @@ before running the service against a fresh database:
 | `fills` | `_id` = trade id (default unique index) | One fill per `trade_id`, so re-recording or re-importing a fill adds no duplicate |
 | `fills` | `{ product_id: 1, trade_time: 1, _id: 1 }` | Replays a pair's fills oldest first for P&L; newest-first pages per pair |
 | `fills` | `{ trade_time: -1, _id: -1 }` | Newest-first pages across all pairs |
+| `futures_fills` | `_id` = trade id (default unique index) | One futures fill per `trade_id` |
+| `futures_fills` | `{ product_id: 1, trade_time: 1, _id: 1 }` | Replays a pair's futures fills oldest first for the net position |
+| `futures_fills` | `{ trade_time: -1, _id: -1 }` | Newest-first pages across all pairs |
 
 ```js
 db.watchlists.createIndex({ name: 1 }, { unique: true });
@@ -22,6 +25,8 @@ db.candles.createIndex({ product_id: 1, interval: 1, time: 1 }, { unique: true }
 db.drawings.createIndex({ product_id: 1, created_at: -1, _id: -1 });
 db.fills.createIndex({ product_id: 1, trade_time: 1, _id: 1 });
 db.fills.createIndex({ trade_time: -1, _id: -1 });
+db.futures_fills.createIndex({ product_id: 1, trade_time: 1, _id: 1 });
+db.futures_fills.createIndex({ trade_time: -1, _id: -1 });
 ```
 
 Document shapes:
@@ -29,6 +34,7 @@ Document shapes:
 - `candles`: `{ product_id: "BTC-USD", interval: "1m", time: Date (bucket start, UTC), open, high, low, close, volume: Decimal128, updated_at: Date }`
 - `collector_state`: `{ _id: "BTC-USD", synced_through: Date, updated_at: Date }`
 - `fills`: `{ _id: "<trade_id>", product_id: "BTC-USD", side: "BUY"|"SELL", price, size, commission: Decimal128, trade_time: Date (UTC, ms), trade_type: "FILL"|"REVERSAL"|"CORRECTION", original_trade_id: string|null, created_at: Date }`
+- `futures_fills`: the `fills` shape plus `leverage: int` (1-125)
 
 Put one-off data migrations here as numbered scripts (e.g. `0001_backfill_x.js` for
 `mongosh`), and record each one in this table.

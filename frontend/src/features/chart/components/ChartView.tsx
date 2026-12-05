@@ -6,7 +6,7 @@ import { ChartHeader } from "@/features/chart/components/header/ChartHeader";
 import { ChartError, ChartSkeleton } from "@/features/chart/components/overlays/ChartStates";
 import { Legend } from "@/features/chart/components/overlays/Legend";
 import { ReconnectBanner } from "@/features/chart/components/overlays/ReconnectBanner";
-import { PriceChart } from "@/features/chart/components/price-chart/PriceChart";
+import { type EntryLine, PriceChart } from "@/features/chart/components/price-chart/PriceChart";
 import { type SidePanelTab, SidePanelTabs } from "@/features/chart/components/SidePanelTabs";
 import { useLiveBars } from "@/features/chart/hooks/useLiveBars";
 import { useLiveFeed } from "@/features/chart/hooks/useLiveFeed";
@@ -26,7 +26,7 @@ import {
   writePositionAccount,
 } from "@/features/drawings";
 import { QuoteCard, SymbolPicker, WatchlistPanel } from "@/features/markets";
-import { PnlCalculatorPanel } from "@/features/pnl";
+import { type FuturesPositionStore, PnlCalculatorPanel, useFuturesPosition } from "@/features/pnl";
 import { useNow } from "@/hooks/useNow";
 import { type ChartBar, lastBar, mergeOlderBars } from "@/lib/market/candles";
 import { chartHref } from "@/lib/market/chartParams";
@@ -71,6 +71,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
   const handlers = useMemo(() => ({ onTrade, onResync: retry }), [onTrade, retry]);
   const feed = useLiveFeed(symbol, handlers);
   const drawingsStore = useDrawingsStore(symbol);
+  const futuresPosition = useFuturesPosition(symbol);
   const now = useNow();
 
   const market = markets.find((m) => m.id === symbol);
@@ -269,6 +270,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                   onRegisterCancelDraft={handleRegisterCancelDraft}
                   positionAccount={positionAccount}
                   onNeedOlderBars={loadOlder}
+                  entryLine={entryLineOf(futuresPosition)}
                 />
                 {showFavoritesBar && favorites.length > 0 && (
                   <FavoritesFloatingBar
@@ -366,6 +368,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
               lastPrice={lastPrice}
               defaultFeeRatePct={positionAccount.feeRatePct}
               plannedPosition={selectedDrawing ? plannedPositionOf(selectedDrawing) : null}
+              futuresPosition={futuresPosition}
             />
           </div>
           <QuoteCard symbol={symbol} market={market} stats={stats} />
@@ -383,4 +386,12 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
       )}
     </div>
   );
+}
+
+/** Dashed line at your recorded futures position's average entry, if one is open. */
+function entryLineOf({ position }: FuturesPositionStore): EntryLine | null {
+  if (!position || position.side === "FLAT" || position.entry_price === null) return null;
+  const price = Number(position.entry_price);
+  if (!(price > 0)) return null;
+  return { price, side: position.side === "LONG" ? "long" : "short" };
 }

@@ -20,10 +20,13 @@ from pymongo.asynchronous.database import AsyncDatabase
 from api.routes import create_app
 from api.state import AppState
 from application.ports.fill_repository import FillRepository
+from application.ports.futures_fill_repository import FuturesFillRepository
 from application.ports.market_data_provider import MarketDataProvider
 from application.ports.market_feed import FeedEvent, MarketFeed
 from application.services.drawing_service import DrawingService
 from application.services.fill_service import FillService
+from application.services.futures_fill_service import FuturesFillService
+from application.services.futures_position_service import FuturesPositionService
 from application.services.live_market_hub import LiveMarketHub
 from application.services.market_service import MarketService
 from application.services.pnl_service import PnlService
@@ -31,9 +34,11 @@ from application.services.watchlist_service import WatchlistService
 from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
 from application.use_cases.record_fill import RecordFill
+from application.use_cases.record_futures_fill import RecordFuturesFill
 from config.settings import Settings
 from domain.entities.drawing import Drawing, DrawingChanges, NewDrawing
 from domain.entities.fill import Fill, NewFill
+from domain.entities.futures_fill import FuturesFill, NewFuturesFill
 from domain.entities.market import Candle, Market, MarketStats
 from domain.entities.watchlist import NewWatchlist, Watchlist, WatchlistChanges
 from domain.errors import ConflictError
@@ -48,6 +53,7 @@ from infrastructure.database.mongo import (
 from infrastructure.repositories.candle_repository_impl import CANDLE_COLLECTION
 from infrastructure.repositories.drawing_repository_impl import DRAWING_COLLECTION
 from infrastructure.repositories.fill_repository_impl import FILL_COLLECTION
+from infrastructure.repositories.futures_fill_repository_impl import FUTURES_FILL_COLLECTION
 from infrastructure.repositories.watchlist_repository_impl import WATCHLIST_COLLECTION
 from shared.errors import DatabaseError, UpstreamError
 
@@ -300,6 +306,64 @@ def fill_state(repository: FillRepository | None = None) -> dict[str, Any]:
     }
 
 
+class InMemoryFuturesFillRepository:
+    """In-memory `FuturesFillRepository` fake keyed by trade id, like the Mongo `_id`."""
+
+    def __init__(self) -> None:
+        self._items: dict[TradeId, FuturesFill] = {}
+
+    async def get(self, trade_id: TradeId) -> FuturesFill | None:
+        return self._items.get(trade_id)
+
+    async def insert(self, new: NewFuturesFill) -> FuturesFill | None:
+        if new.trade_id in self._items:
+            return None
+        created = FuturesFill(
+            trade_id=new.trade_id,
+            product_id=new.product_id,
+            side=new.side,
+            price=new.price,
+            size=new.size,
+            commission=new.commission,
+            leverage=new.leverage,
+            trade_time=new.trade_time,
+            trade_type=new.trade_type,
+            original_trade_id=new.original_trade_id,
+            created_at=datetime.now(UTC),
+        )
+        self._items = {**self._items, new.trade_id: created}
+        return created
+
+    async def list_page(
+        self, product_id: ProductId | None, skip: int, limit: int
+    ) -> tuple[list[FuturesFill], int]:
+        matching = self._sorted(product_id)[::-1]
+        return (matching[skip : skip + limit], len(matching))
+
+    async def list_for_product(self, product_id: ProductId, limit: int) -> list[FuturesFill]:
+        return self._sorted(product_id)[:limit]
+
+    def _sorted(self, product_id: ProductId | None) -> list[FuturesFill]:
+        return sorted(
+            (
+                item
+                for item in self._items.values()
+                if product_id is None or item.product_id == product_id
+            ),
+            key=lambda item: (item.trade_time, item.trade_id.value),
+        )
+
+
+def futures_fill_state(repository: FuturesFillRepository | None = None) -> dict[str, Any]:
+    """Return the futures journal `AppState` fields backed by `repository` (or a fresh fake)."""
+    resolved = InMemoryFuturesFillRepository() if repository is None else repository
+    return {
+        "futures_fills": FuturesFillService(resolved),
+        "record_futures_fill": RecordFuturesFill(resolved),
+        "futures_position": FuturesPositionService(resolved),
+    }
+
+
 class FakeHealth:
     """In-memory `DatabaseHealth` fake."""
 
@@ -456,6 +520,7 @@ def build_test_app(
     max_viewers: int = 10,
     max_per_client: int = 10,
     fill_repository: FillRepository | None = None,
+    futures_fill_repository: FuturesFillRepository | None = None,
 ) -> FastAPI:
     """Construct the FastAPI app backed by in-memory test fakes."""
     repository = InMemoryWatchlistRepository()
@@ -473,6 +538,7 @@ def build_test_app(
         create_drawing=CreateDrawing(drawing_repository),
         database_health=FakeHealth(up=database_up),
         **fill_state(fill_repository),
+        **futures_fill_state(futures_fill_repository),
     )
     return create_app(state, ["http://localhost:3000"])
 
@@ -571,6 +637,11 @@ async def _create_test_indexes(db: AsyncDatabase[dict[str, object]]) -> None:
         [("product_id", ASCENDING), ("trade_time", ASCENDING), ("_id", ASCENDING)]
     )
     await fills.create_index([("trade_time", DESCENDING), ("_id", DESCENDING)])
+    futures_fills = db.get_collection(FUTURES_FILL_COLLECTION)
+    await futures_fills.create_index(
+        [("product_id", ASCENDING), ("trade_time", ASCENDING), ("_id", ASCENDING)]
+    )
+    await futures_fills.create_index([("trade_time", DESCENDING), ("_id", DESCENDING)])
 
 
 def _make_market(product_id: str, base_name: str, quote_name: str) -> Market:

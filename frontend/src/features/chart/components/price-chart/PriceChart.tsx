@@ -6,6 +6,7 @@ import {
   HistogramSeries,
   type IChartApi,
   type ISeriesApi,
+  LineStyle,
   type LogicalRange,
   type MouseEventParams,
   type UTCTimestamp,
@@ -40,6 +41,12 @@ interface ChartApi {
   readonly primitive: DrawingPrimitive;
 }
 
+/** Average entry of your recorded futures position, drawn as a plain dashed line. */
+export type EntryLine = {
+  readonly price: number;
+  readonly side: "long" | "short";
+};
+
 interface PriceChartProps {
   readonly symbol: string;
   readonly bars: readonly ChartBar[];
@@ -62,6 +69,7 @@ interface PriceChartProps {
   readonly positionAccount: PositionAccount;
   /** Called when the view nears the oldest loaded bar, to load an older page. */
   readonly onNeedOlderBars: () => void;
+  readonly entryLine: EntryLine | null;
 }
 
 function candlePoint({ time, open, high, low, close }: ChartBar) {
@@ -95,6 +103,7 @@ export function PriceChart({
   onRegisterCancelDraft,
   positionAccount,
   onNeedOlderBars,
+  entryLine,
 }: PriceChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ChartApi | null>(null);
@@ -239,6 +248,26 @@ export function PriceChart({
       },
     });
   }, [priceIncrement]);
+
+  const entryPrice = entryLine?.price ?? null;
+  const entrySide = entryLine?.side ?? null;
+  useEffect(() => {
+    const candles = apiRef.current?.candles;
+    if (!candles || entryPrice === null || entrySide === null) return;
+    const palette = readPalette();
+    const line = candles.createPriceLine({
+      price: entryPrice,
+      color: entrySide === "long" ? palette.up : palette.down,
+      lineWidth: 1,
+      lineStyle: LineStyle.Dashed,
+      axisLabelVisible: true,
+      title: "Entry",
+    });
+    return () => {
+      // The chart may already be gone on unmount; only an attached series still owns the line.
+      if (apiRef.current?.candles === candles) candles.removePriceLine(line);
+    };
+  }, [entryPrice, entrySide]);
 
   const cursorClass = !isCursorTool(activeToolId)
     ? "cursor-crosshair"

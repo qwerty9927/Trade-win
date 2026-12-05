@@ -8,13 +8,14 @@ without changing the total.
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from decimal import ROUND_HALF_EVEN, Decimal, localcontext
+from decimal import Decimal, localcontext
 
-from domain.constants.fill import PNL_MONEY_STEP, PNL_PRECISION
+from domain.constants.fill import PNL_PRECISION
 from domain.entities.fill import Fill
 from domain.entities.pnl import OpenLot, PnlSummary
 from domain.errors import ConflictError
 from domain.services.fill_ledger import effective_fills
+from domain.services.money import round_money
 from domain.value_objects.pnl_settings import CostBasisMethod, FeeMode
 from domain.value_objects.product_id import ProductId
 from domain.value_objects.trade import TradeSide
@@ -144,22 +145,17 @@ def _summarize(
         method=method,
         fee_mode=fee_mode,
         position_size=size,
-        cost_basis=_money(cost),
-        average_cost=_money(cost / size) if size > 0 else None,
-        realized_pnl=_money(book.realized),
-        fees_paid=_money(book.fees),
+        cost_basis=round_money(cost),
+        average_cost=round_money(cost / size) if size > 0 else None,
+        realized_pnl=round_money(book.realized),
+        fees_paid=round_money(book.fees),
         market_price=market_price,
-        market_value=_money(market_value) if market_value is not None else None,
-        unrealized_pnl=_money(unrealized) if unrealized is not None else None,
+        market_value=round_money(market_value) if market_value is not None else None,
+        unrealized_pnl=round_money(unrealized) if unrealized is not None else None,
         fill_count=fill_count,
         open_lots=(
-            [replace(lot, cost=_money(lot.cost)) for lot in book.lots]
+            [replace(lot, cost=round_money(lot.cost)) for lot in book.lots]
             if method is CostBasisMethod.FIFO
             else []
         ),
     )
-
-
-def _money(value: Decimal) -> Decimal:
-    """Round to `PNL_MONEY_STEP` and drop trailing zeros (`47.50000000` -> `47.5`)."""
-    return value.quantize(PNL_MONEY_STEP, rounding=ROUND_HALF_EVEN).normalize()

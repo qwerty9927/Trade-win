@@ -9,6 +9,8 @@ from starlette.requests import HTTPConnection
 from application.ports.database_health import DatabaseHealth
 from application.services.drawing_service import DrawingService
 from application.services.fill_service import FillService
+from application.services.futures_fill_service import FuturesFillService
+from application.services.futures_position_service import FuturesPositionService
 from application.services.live_market_hub import LiveMarketHub
 from application.services.market_service import MarketService
 from application.services.pnl_service import PnlService
@@ -16,6 +18,7 @@ from application.services.watchlist_service import WatchlistService
 from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
 from application.use_cases.record_fill import RecordFill
+from application.use_cases.record_futures_fill import RecordFuturesFill
 
 
 @dataclass(slots=True)
@@ -31,6 +34,9 @@ class AppState:
     fills: FillService
     record_fill: RecordFill
     pnl: PnlService
+    futures_fills: FuturesFillService
+    record_futures_fill: RecordFuturesFill
+    futures_position: FuturesPositionService
     database_health: DatabaseHealth
 
 
@@ -82,6 +88,27 @@ def get_record_fill(state: Annotated[AppState, Depends(get_state)]) -> RecordFil
 def get_pnl_service(state: Annotated[AppState, Depends(get_state)]) -> PnlService:
     """Provide `PnlService` for `/pnl` endpoints."""
     return state.pnl
+
+
+def get_futures_fill_service(
+    state: Annotated[AppState, Depends(get_state)],
+) -> FuturesFillService:
+    """Provide `FuturesFillService` for futures journal endpoints."""
+    return state.futures_fills
+
+
+def get_record_futures_fill(
+    state: Annotated[AppState, Depends(get_state)],
+) -> RecordFuturesFill:
+    """Provide `RecordFuturesFill` use case for POST `/futures-fills`."""
+    return state.record_futures_fill
+
+
+def get_futures_position_service(
+    state: Annotated[AppState, Depends(get_state)],
+) -> FuturesPositionService:
+    """Provide `FuturesPositionService` for `/futures-position` endpoints."""
+    return state.futures_position
 
 
 def get_database_health(state: Annotated[AppState, Depends(get_state)]) -> DatabaseHealth:

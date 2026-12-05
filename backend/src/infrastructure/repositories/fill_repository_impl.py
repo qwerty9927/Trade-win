@@ -13,10 +13,16 @@ from domain.errors import ValidationError
 from domain.value_objects.product_id import ProductId
 from domain.value_objects.trade import TradeId, TradeSide, TradeType
 from infrastructure.database.decimal128 import from_decimal128, to_decimal128
+from infrastructure.repositories.fill_document_fields import (
+    read_optional_trade_id,
+    read_text,
+    read_time,
+)
 from shared.errors import DatabaseError
-from shared.helpers import ensure_utc, now_utc_ms
+from shared.helpers import now_utc_ms
 
 FILL_COLLECTION = "fills"
+_KIND = "fill"
 
 
 class MongoFillRepository:
@@ -101,42 +107,16 @@ def _to_document(new: NewFill, created_at: datetime) -> dict[str, object]:
 def _to_fill(doc: Mapping[str, object]) -> Fill:
     try:
         return Fill(
-            trade_id=TradeId.parse(_text(doc, "_id")),
-            product_id=ProductId.parse(_text(doc, "product_id")),
-            side=TradeSide.parse(_text(doc, "side")),
+            trade_id=TradeId.parse(read_text(doc, "_id", _KIND)),
+            product_id=ProductId.parse(read_text(doc, "product_id", _KIND)),
+            side=TradeSide.parse(read_text(doc, "side", _KIND)),
             price=from_decimal128(doc.get("price"), "price"),
             size=from_decimal128(doc.get("size"), "size"),
             commission=from_decimal128(doc.get("commission"), "commission"),
-            trade_time=_time(doc, "trade_time"),
-            trade_type=TradeType.parse(_text(doc, "trade_type")),
-            original_trade_id=_optional_trade_id(doc.get("original_trade_id")),
-            created_at=_time(doc, "created_at"),
+            trade_time=read_time(doc, "trade_time", _KIND),
+            trade_type=TradeType.parse(read_text(doc, "trade_type", _KIND)),
+            original_trade_id=read_optional_trade_id(doc.get("original_trade_id"), _KIND),
+            created_at=read_time(doc, "created_at", _KIND),
         )
     except ValidationError as exc:
         raise DatabaseError(f"corrupt fill document: {exc}") from exc
-
-
-def _text(doc: Mapping[str, object], field: str) -> str:
-    value = doc.get(field)
-
-    if not isinstance(value, str):
-        raise DatabaseError(f"corrupt fill document: {field} is not a string")
-    return value
-
-
-def _time(doc: Mapping[str, object], field: str) -> datetime:
-    value = doc.get(field)
-
-    if not isinstance(value, datetime):
-        raise DatabaseError(f"corrupt fill document: {field} is not a datetime")
-    return ensure_utc(value)
-
-
-def _optional_trade_id(value: object) -> TradeId | None:
-
-    if value is None:
-        return None
-
-    if not isinstance(value, str):
-        raise DatabaseError("corrupt fill document: original_trade_id is not a string")
-    return TradeId.parse(value, field="original_trade_id")

@@ -5,7 +5,9 @@ import { useState } from "react";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { FuturesFields } from "@/features/pnl/components/FuturesFields";
 import { FuturesResults } from "@/features/pnl/components/FuturesResults";
+import { MyFuturesPosition } from "@/features/pnl/components/MyFuturesPosition";
 import { QuantityRow, ResultNotice, Row, ScenarioRow, Segmented } from "@/features/pnl/components/PanelControls";
+import type { FuturesPositionStore } from "@/features/pnl/hooks/useFuturesPosition";
 import { type FuturesSettings, computeFuturesPnl, qtyForMargin } from "@/features/pnl/utils/futuresPnl";
 import {
   type TradeOutcome,
@@ -46,6 +48,8 @@ type Props = {
   readonly defaultFeeRatePct: number;
   /** Levels of the selected Long/Short Position drawing, if one is selected. */
   readonly plannedPosition: PlannedPosition | null;
+  /** Your recorded futures fills and net position on this symbol. */
+  readonly futuresPosition: FuturesPositionStore;
 };
 
 const SIDES: readonly TradeSide[] = ["long", "short"];
@@ -68,6 +72,7 @@ export function PnlCalculatorPanel({
   lastPrice,
   defaultFeeRatePct,
   plannedPosition,
+  futuresPosition,
 }: Props) {
   const [base, quote] = symbol.split("-");
   const [market, setMarket] = useState<Market>("spot");
@@ -84,7 +89,7 @@ export function PnlCalculatorPanel({
   const exit = exitLive ? lastPrice : typedExit;
   const qty = resolveQty(pricing, sizeMode, size, entry);
   const trade = entry !== null && exit !== null && qty !== null ? { side, entry, exit, qty } : null;
-  const price = (value: number) => formatPrice(value, priceIncrement);
+  const price = (value: number | string) => formatPrice(value, priceIncrement);
   // Scenarios price the drawing's own trade (its side and entry) at the panel's size and settings.
   const plannedQty = plannedPosition ? resolveQty(pricing, sizeMode, size, plannedPosition.entry) : null;
   const scenario = (planned: PlannedPosition, exitPrice: number) =>
@@ -218,6 +223,16 @@ export function PnlCalculatorPanel({
           />
         </dl>
       )}
+
+      <MyFuturesPosition
+        store={futuresPosition}
+        base={base}
+        quote={quote}
+        lastPrice={lastPrice}
+        maintenanceRatePct={futures.maintenanceRatePct}
+        defaultLeverage={futures.leverage}
+        price={price}
+      />
 
       <p className="mt-auto text-[10px] text-muted">{DISCLAIMERS[market]}</p>
     </section>
