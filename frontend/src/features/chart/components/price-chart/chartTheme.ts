@@ -48,7 +48,14 @@ export function chartOptions(p: ChartPalette): DeepPartial<ChartOptions> {
       horzLine: { color: p.crosshair, style: LineStyle.Dashed, labelBackgroundColor: p.border },
     },
     rightPriceScale: { borderColor: p.border },
-    timeScale: { borderColor: p.border, timeVisible: true, secondsVisible: false, rightOffset: 6 },
+    // fixLeftEdge: scrolling stops at the oldest loaded bar instead of running into empty space.
+    timeScale: {
+      borderColor: p.border,
+      timeVisible: true,
+      secondsVisible: false,
+      rightOffset: 6,
+      fixLeftEdge: true,
+    },
   };
 }
 

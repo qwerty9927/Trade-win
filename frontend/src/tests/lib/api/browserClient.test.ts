@@ -72,4 +72,14 @@ describe("endpoint helpers", () => {
       "/api/watchlists",
     ]);
   });
+
+  it("asks for candles ending at an RFC 3339 time when an end is given", async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(ok([])));
+
+    await fetchCandles("BTC-USD", "1h", undefined, fetchMock, 1_795_823_999);
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "/api/markets/BTC-USD/candles?interval=1h&end=2026-11-27T23%3A59%3A59Z",
+    );
+  });
 });
