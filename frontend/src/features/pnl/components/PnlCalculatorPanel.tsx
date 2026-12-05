@@ -3,6 +3,10 @@
 import { useState } from "react";
 
 import { NumberInput } from "@/components/ui/NumberInput";
+import { FuturesFields } from "@/features/pnl/components/FuturesFields";
+import { FuturesResults } from "@/features/pnl/components/FuturesResults";
+import { QuantityRow, ResultNotice, Row, ScenarioRow, Segmented } from "@/features/pnl/components/PanelControls";
+import { type FuturesSettings, computeFuturesPnl, qtyForMargin } from "@/features/pnl/utils/futuresPnl";
 import {
   type TradeOutcome,
   type TradeSide,
@@ -12,12 +16,27 @@ import {
 import { formatChange, formatPercent, formatPrice } from "@/lib/utils/format";
 
 type SizeMode = "qty" | "amount";
+type Market = "spot" | "futures";
 
 type PlannedPosition = {
   readonly side: TradeSide;
   readonly entry: number;
   readonly target: number;
   readonly stop: number;
+};
+
+/** Everything besides the trade itself that decides its P&L. */
+type Pricing = {
+  readonly market: Market;
+  readonly feeRatePct: number;
+  readonly futures: FuturesSettings;
+};
+
+type Trade = {
+  readonly side: TradeSide;
+  readonly entry: number;
+  readonly exit: number;
+  readonly qty: number;
 };
 
 type Props = {
@@ -30,8 +49,19 @@ type Props = {
 };
 
 const SIDES: readonly TradeSide[] = ["long", "short"];
+const MARKETS: readonly { readonly value: Market; readonly label: string }[] = [
+  { value: "spot", label: "Spot" },
+  { value: "futures", label: "Futures" },
+];
+/** Binance BTCUSDT's first bracket: up to 125×, 0.4% maintenance margin rate. */
+const DEFAULT_FUTURES: FuturesSettings = { leverage: 10, maintenanceRatePct: 0.4, fundingRatePct: 0 };
+const DISCLAIMERS: Readonly<Record<Market, string>> = {
+  spot: "Estimate only; fees are a flat % of each side. Not tax advice.",
+  futures:
+    "Estimate only: last price stands in for Binance's mark price; isolated margin, one bracket. Not investment advice.",
+};
 
-/** Calculator for the P&L of one trade on the current symbol, with live exit pricing. */
+/** Calculator for the P&L of one spot or USDⓈ-M futures trade on the current symbol. */
 export function PnlCalculatorPanel({
   symbol,
   priceIncrement,
@@ -40,6 +70,7 @@ export function PnlCalculatorPanel({
   plannedPosition,
 }: Props) {
   const [base, quote] = symbol.split("-");
+  const [market, setMarket] = useState<Market>("spot");
   const [side, setSide] = useState<TradeSide>("long");
   const [entry, setEntry] = useState<number | null>(null);
   const [typedExit, setTypedExit] = useState<number | null>(null);
@@ -47,28 +78,23 @@ export function PnlCalculatorPanel({
   const [sizeMode, setSizeMode] = useState<SizeMode>("qty");
   const [size, setSize] = useState<number | null>(null);
   const [feeRatePct, setFeeRatePct] = useState(defaultFeeRatePct);
+  const [futures, setFutures] = useState(DEFAULT_FUTURES);
 
+  const pricing: Pricing = { market, feeRatePct, futures };
   const exit = exitLive ? lastPrice : typedExit;
-  const qty = resolveQty(sizeMode, size, entry, feeRatePct);
-  const outcome =
-    entry !== null && exit !== null && qty !== null
-      ? computeTradePnl({ side, entry, exit, qty, feeRatePct })
-      : null;
+  const qty = resolveQty(pricing, sizeMode, size, entry);
+  const trade = entry !== null && exit !== null && qty !== null ? { side, entry, exit, qty } : null;
   const price = (value: number) => formatPrice(value, priceIncrement);
-  // Scenarios price the drawing's own trade (its side and entry) at the panel's size and fee.
-  const plannedQty = plannedPosition
-    ? resolveQty(sizeMode, size, plannedPosition.entry, feeRatePct)
-    : null;
+  // Scenarios price the drawing's own trade (its side and entry) at the panel's size and settings.
+  const plannedQty = plannedPosition ? resolveQty(pricing, sizeMode, size, plannedPosition.entry) : null;
   const scenario = (planned: PlannedPosition, exitPrice: number) =>
-    plannedQty !== null
-      ? computeTradePnl({
-          side: planned.side,
-          entry: planned.entry,
-          exit: exitPrice,
-          qty: plannedQty,
-          feeRatePct,
-        })
-      : null;
+    plannedQty === null
+      ? null
+      : scenarioNet(pricing, { side: planned.side, entry: planned.entry, exit: exitPrice, qty: plannedQty });
+  const shownQty = sizeMode === "amount" ? qty : null;
+  const spotOutcome = market === "spot" && trade ? computeTradePnl({ ...trade, feeRatePct }) : null;
+  const futuresOutcome = market === "futures" && trade ? computeFuturesPnl({ ...trade, feeRatePct, ...futures }) : null;
+  const amountLabel = market === "futures" ? `Margin (${quote})` : `Amount (${quote})`;
 
   const fillFromDrawing = (planned: PlannedPosition) => {
     setSide(planned.side);
@@ -84,12 +110,15 @@ export function PnlCalculatorPanel({
         <span className="text-[11px] text-muted">{symbol}</span>
       </div>
 
-      <Segmented
-        label="Side"
-        options={SIDES.map((value) => ({ value, label: value === "long" ? "Long" : "Short" }))}
-        value={side}
-        onChange={setSide}
-      />
+      <div className="flex flex-wrap gap-2">
+        <Segmented label="Market" options={MARKETS} value={market} onChange={setMarket} />
+        <Segmented
+          label="Side"
+          options={SIDES.map((value) => ({ value, label: value === "long" ? "Long" : "Short" }))}
+          value={side}
+          onChange={setSide}
+        />
+      </div>
 
       <div className="grid gap-2">
         <NumberInput
@@ -129,7 +158,7 @@ export function PnlCalculatorPanel({
         <div className="flex items-center justify-between gap-2">
           <NumberInput
             id="pnl-size"
-            label={sizeMode === "qty" ? `Size (${base})` : `Amount (${quote})`}
+            label={sizeMode === "qty" ? `Size (${base})` : amountLabel}
             value={size}
             widthClassName="w-24"
             onCommit={(n) => commitPositive(n, setSize)}
@@ -154,6 +183,7 @@ export function PnlCalculatorPanel({
             return true;
           }}
         />
+        {market === "futures" && <FuturesFields settings={futures} onChange={setFutures} />}
       </div>
 
       {plannedPosition && (
@@ -166,7 +196,11 @@ export function PnlCalculatorPanel({
         </button>
       )}
 
-      <Results outcome={outcome} qty={sizeMode === "amount" ? qty : null} base={base} price={price} />
+      {market === "futures" ? (
+        <FuturesResults outcome={futuresOutcome} qty={shownQty} base={base} price={price} />
+      ) : (
+        <SpotResults outcome={spotOutcome} qty={shownQty} base={base} price={price} />
+      )}
 
       {plannedPosition && plannedQty !== null && (
         <dl aria-label="Selected position scenarios" className="grid grid-cols-2 gap-x-2 gap-y-1 border-t border-line pt-2">
@@ -176,24 +210,35 @@ export function PnlCalculatorPanel({
           </dd>
           <ScenarioRow
             label={`At target ${price(plannedPosition.target)}`}
-            outcome={scenario(plannedPosition, plannedPosition.target)}
+            net={scenario(plannedPosition, plannedPosition.target)}
           />
           <ScenarioRow
             label={`At stop ${price(plannedPosition.stop)}`}
-            outcome={scenario(plannedPosition, plannedPosition.stop)}
+            net={scenario(plannedPosition, plannedPosition.stop)}
           />
         </dl>
       )}
 
-      <p className="mt-auto text-[10px] text-muted">Estimate only; fees are a flat % of each side. Not tax advice.</p>
+      <p className="mt-auto text-[10px] text-muted">{DISCLAIMERS[market]}</p>
     </section>
   );
 }
 
-function resolveQty(mode: SizeMode, size: number | null, entry: number | null, feeRatePct: number): number | null {
+function resolveQty(pricing: Pricing, mode: SizeMode, size: number | null, entry: number | null): number | null {
   if (size === null) return null;
   if (mode === "qty") return size;
-  return entry === null ? null : qtyForAmount(size, entry, feeRatePct);
+  if (entry === null) return null;
+  return pricing.market === "futures"
+    ? qtyForMargin(size, entry, pricing.futures.leverage)
+    : qtyForAmount(size, entry, pricing.feeRatePct);
+}
+
+function scenarioNet(pricing: Pricing, trade: Trade): number | null {
+  const outcome =
+    pricing.market === "futures"
+      ? computeFuturesPnl({ ...trade, feeRatePct: pricing.feeRatePct, ...pricing.futures })
+      : computeTradePnl({ ...trade, feeRatePct: pricing.feeRatePct });
+  return outcome.ok ? outcome.result.net : null;
 }
 
 function commitPositive(value: number, set: (n: number) => void): boolean {
@@ -202,20 +247,16 @@ function commitPositive(value: number, set: (n: number) => void): boolean {
   return true;
 }
 
-type ResultsProps = {
+type SpotResultsProps = {
   readonly outcome: TradeOutcome | null;
   readonly qty: number | null;
   readonly base: string | undefined;
   readonly price: (value: number) => string;
 };
 
-function Results({ outcome, qty, base, price }: ResultsProps) {
-  if (!outcome) {
-    return <p className="rounded bg-surface-2 p-2 text-muted">Enter entry, exit and size to see P&amp;L.</p>;
-  }
-  if (!outcome.ok) {
-    return <p role="alert" className="rounded bg-down-soft p-2 text-down-text">{outcome.error}</p>;
-  }
+function SpotResults({ outcome, qty, base, price }: SpotResultsProps) {
+  if (!outcome?.ok) return <ResultNotice error={outcome?.error ?? null} />;
+
   const { result } = outcome;
   const tone = result.net >= 0 ? "text-up-text" : "text-down-text";
   return (
@@ -227,59 +268,12 @@ function Results({ outcome, qty, base, price }: ResultsProps) {
         </span>
       </p>
       <dl className="grid grid-cols-2 gap-x-2 gap-y-1">
-        {qty !== null && <Row label={`Quantity (${base})`} value={qty.toLocaleString("en-US", { maximumFractionDigits: 8 })} />}
+        {qty !== null && <QuantityRow qty={qty} base={base} />}
         <Row label="Position value" value={formatPrice(result.notional)} />
         <Row label="Gross P&L" value={formatChange(result.gross)} />
         <Row label="Fees" value={formatPrice(result.fees)} />
         <Row label="Break-even" value={price(result.breakEven)} />
       </dl>
-    </div>
-  );
-}
-
-function Row({ label, value }: { readonly label: string; readonly value: string }) {
-  return (
-    <>
-      <dt className="text-subtle">{label}</dt>
-      <dd className="text-right font-mono tabular-nums">{value}</dd>
-    </>
-  );
-}
-
-function ScenarioRow({ label, outcome }: { readonly label: string; readonly outcome: TradeOutcome | null }) {
-  const value = outcome?.ok ? formatChange(outcome.result.net) : "—";
-  const tone = outcome?.ok ? (outcome.result.net >= 0 ? "text-up-text" : "text-down-text") : "text-muted";
-  return (
-    <>
-      <dt className="text-subtle">{label}</dt>
-      <dd className={`text-right font-mono tabular-nums ${tone}`}>{value}</dd>
-    </>
-  );
-}
-
-type SegmentedProps<T extends string> = {
-  readonly label: string;
-  readonly options: readonly { readonly value: T; readonly label: string }[];
-  readonly value: T;
-  readonly onChange: (value: T) => void;
-};
-
-function Segmented<T extends string>({ label, options, value, onChange }: SegmentedProps<T>) {
-  return (
-    <div role="group" aria-label={label} className="flex self-start rounded border border-line">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={option.value === value}
-          onClick={() => onChange(option.value)}
-          className={`min-w-12 px-2 py-1 text-[11px] ${
-            option.value === value ? "bg-foreground text-background" : "text-subtle hover:bg-surface-2 hover:text-foreground"
-          }`}
-        >
-          {option.label}
-        </button>
-      ))}
     </div>
   );
 }
