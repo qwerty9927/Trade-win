@@ -1,6 +1,10 @@
 import type { FillSide } from "@/features/pnl/types/futuresJournal";
 import { qtyForMargin } from "@/features/pnl/utils/futuresPnl";
 
+/** Quantities are stored and shown with at most this many decimals (satoshi precision). */
+export const QTY_DECIMALS = 8;
+const QTY_SCALE = 10 ** QTY_DECIMALS;
+
 /** How the record form reads its size: base units (BTC), or a quote margin (USD). */
 export type SizeUnit = "base" | "margin";
 
@@ -13,7 +17,18 @@ export function quantityFor(
 ): number | null {
   if (size === null || !(size > 0)) return null;
   if (unit === "base") return size;
-  return price === null ? null : qtyForMargin(size, price, leverage);
+  const qty = price === null ? null : qtyForMargin(size, price, leverage);
+  if (qty === null) return null;
+  // Round down so the fill never needs more margin than was entered.
+  const rounded = Math.floor(qty * QTY_SCALE) / QTY_SCALE;
+  return rounded > 0 ? rounded : null;
+}
+
+/** "0.01677852" / "1,234.5": up to 8 decimals, no trailing zeros; "—" for non-numbers. */
+export function formatQuantity(value: string | number): string {
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(parsed)) return "—";
+  return parsed.toLocaleString("en-US", { maximumFractionDigits: QTY_DECIMALS });
 }
 
 /**

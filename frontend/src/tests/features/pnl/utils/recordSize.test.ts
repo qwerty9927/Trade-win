@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { exitLevelProblem, quantityFor } from "@/features/pnl/utils/recordSize";
+import { exitLevelProblem, formatQuantity, quantityFor } from "@/features/pnl/utils/recordSize";
 
 describe("quantityFor", () => {
   it("uses the size as is in base units", () => {
@@ -10,6 +10,11 @@ describe("quantityFor", () => {
   it("turns a USD margin into base units at the leverage", () => {
     // 100 USD margin × 10 ÷ 50,000 = 0.02 BTC
     expect(quantityFor("margin", 100, 50_000, 10)).toBeCloseTo(0.02);
+  });
+
+  it("rounds a margin-based size down to 8 decimals", () => {
+    // 50 × 15 ÷ 44,700 = 0.016778523489932886…
+    expect(quantityFor("margin", 50, 44_700, 15)).toBe(0.01677852);
   });
 
   it("returns null without a size or a price", () => {
@@ -34,5 +39,17 @@ describe("exitLevelProblem", () => {
     expect(exitLevelProblem("BUY", 100, 110, 100)).toBe("Stop loss must be below the price for a buy.");
     expect(exitLevelProblem("SELL", 100, 110, 105)).toBe("Take profit must be below the price for a sell.");
     expect(exitLevelProblem("SELL", 100, 90, 95)).toBe("Stop loss must be above the price for a sell.");
+  });
+});
+
+describe("formatQuantity", () => {
+  it("keeps at most 8 decimals and drops trailing zeros", () => {
+    expect(formatQuantity("0.016778523489932886")).toBe("0.01677852");
+    expect(formatQuantity("2.50000000")).toBe("2.5");
+    expect(formatQuantity("1234.5")).toBe("1,234.5");
+  });
+
+  it("shows a dash for a non-number", () => {
+    expect(formatQuantity("abc")).toBe("—");
   });
 });

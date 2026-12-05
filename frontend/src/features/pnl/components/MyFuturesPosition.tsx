@@ -54,6 +54,7 @@ export function MyFuturesPosition({
       />
       <FillHistory
         fills={store.fills}
+        base={base}
         saving={store.saving}
         price={price}
         onReverse={store.reverse}
