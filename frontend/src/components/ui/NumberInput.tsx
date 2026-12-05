@@ -14,6 +14,8 @@ type Props = {
   readonly onClear?: () => void;
   readonly widthClassName?: string;
   readonly placeholder?: string;
+  /** When the field is empty, Tab fills in and commits this value before moving on. */
+  readonly suggestion?: number | null;
 };
 
 /**
@@ -30,6 +32,7 @@ export function NumberInput({
   onClear,
   widthClassName = "w-16",
   placeholder,
+  suggestion = null,
 }: Props) {
   const [draft, setDraft] = useState(toText(value));
   const [shownValue, setShownValue] = useState(value);
@@ -73,6 +76,10 @@ export function NumberInput({
         onBlur={commitDraft}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
+          if (event.key === "Tab" && !event.shiftKey && draft.trim() === "" && suggestion !== null) {
+            setDraft(toText(suggestion));
+            onCommit(suggestion);
+          }
         }}
         className={`${widthClassName} rounded border bg-surface px-1.5 py-0.5 text-right font-mono text-xs text-foreground outline-none focus:border-foreground ${
           invalid ? "border-down-text" : "border-line"

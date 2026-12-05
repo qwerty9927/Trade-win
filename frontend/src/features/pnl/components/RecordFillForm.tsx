@@ -73,6 +73,7 @@ export function RecordFillForm({ base, quote, lastPrice, defaultLeverage, saving
         value={price}
         widthClassName="w-24"
         placeholder={lastPrice !== null ? `${lastPrice} (last)` : undefined}
+        suggestion={lastPrice}
         onCommit={(n) => commitPositive(n, setPrice)}
       />
       <div className="flex items-center justify-between gap-2">
@@ -146,7 +147,7 @@ export function RecordFillForm({ base, quote, lastPrice, defaultLeverage, saving
       )}
       <p className="text-[10px] text-muted">
         Saves a trade you already made to your journal, timed now. Nothing is sent to an exchange.
-        Empty price uses the last price. Take profit and stop loss are optional and draw a position
+        Empty price uses the last price; press Tab in it to fill that price in. Take profit and stop loss are optional and draw a position
         box on the chart.
       </p>
     </div>
