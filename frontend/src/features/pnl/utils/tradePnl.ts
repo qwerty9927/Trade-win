@@ -38,7 +38,7 @@ export function computeTradePnl(input: TradeInput): TradeOutcome {
   const { side, entry, exit, qty, feeRatePct } = input;
   const feeRate = feeRatePct / PERCENT;
   const notional = entry * qty;
-  const direction = side === "long" ? 1 : -1;
+  const direction = directionOf(side);
   const gross = direction * (exit - entry) * qty;
   const fees = feeRate * qty * (entry + exit);
   const net = gross - fees;
@@ -57,6 +57,11 @@ export function computeTradePnl(input: TradeInput): TradeOutcome {
   };
 }
 
+/** +1 for a long, −1 for a short: the sign of P&L per unit of price rise. */
+export function directionOf(side: TradeSide): 1 | -1 {
+  return side === "long" ? 1 : -1;
+}
+
 /** Exit price at which net P&L is zero once entry and exit fees are paid. */
 export function breakEvenPrice(side: TradeSide, entry: number, feeRatePct: number): number {
   const feeRate = feeRatePct / PERCENT;
@@ -71,7 +76,8 @@ export function qtyForAmount(amount: number, entry: number, feeRatePct: number):
   return amount / (entry * (1 + feeRatePct / PERCENT));
 }
 
-function findInputError({ entry, exit, qty, feeRatePct }: TradeInput): string | null {
+/** First problem with a trade's prices, size or fee, or null when they are usable. */
+export function findInputError({ entry, exit, qty, feeRatePct }: TradeInput): string | null {
   if (!(entry > 0)) return "Entry must be above zero";
   if (!(exit > 0)) return "Exit must be above zero";
   if (!(qty > 0)) return "Size must be above zero";
