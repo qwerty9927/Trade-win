@@ -75,6 +75,7 @@ export function RecordFillForm({ base, quote, lastPrice, defaultLeverage, saving
         placeholder={lastPrice !== null ? `${lastPrice} (last)` : undefined}
         suggestion={lastPrice}
         onCommit={(n) => commitPositive(n, setPrice)}
+        onClear={() => setPrice(null)}
       />
       <div className="flex items-center justify-between gap-2">
         <NumberInput

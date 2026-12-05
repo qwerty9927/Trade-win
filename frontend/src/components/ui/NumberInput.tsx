@@ -14,7 +14,7 @@ type Props = {
   readonly onClear?: () => void;
   readonly widthClassName?: string;
   readonly placeholder?: string;
-  /** When the field is empty, Tab fills in and commits this value before moving on. */
+  /** When the field has no value, Tab fills in and commits this one; clearing a value keeps it empty. */
   readonly suggestion?: number | null;
 };
 
@@ -76,7 +76,8 @@ export function NumberInput({
         onBlur={commitDraft}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
-          if (event.key === "Tab" && !event.shiftKey && draft.trim() === "" && suggestion !== null) {
+          const untouched = value === null && draft.trim() === "";
+          if (event.key === "Tab" && !event.shiftKey && untouched && suggestion !== null) {
             setDraft(toText(suggestion));
             onCommit(suggestion);
           }
