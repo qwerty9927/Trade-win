@@ -339,7 +339,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
           </footer>
         </main>
 
-        <aside className="hidden w-80 shrink-0 flex-col border-l border-line bg-surface md:flex">
+        <aside className="hidden w-80 lg:w-96 shrink-0 flex-col border-l border-line bg-surface md:flex">
           <SidePanelTabs value={sideTab} onChange={setSideTab} />
           {/* Both panels stay mounted so switching tabs keeps calculator inputs and loaded watchlists. */}
           <div
