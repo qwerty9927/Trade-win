@@ -1,28 +1,30 @@
 """Market HTTP API tests backed by `FakeMarketDataProvider`."""
 
 import asyncio
-from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from datetime import UTC, datetime
 
-from conftest import (
-    API,
-    FakeMarketDataProvider,
-    InMemoryCandleRepository,
-    InMemoryCollectorState,
-    build_test_app,
-    send_request,
-)
+from conftest import API, FakeMarketDataProvider, build_test_app, send_request
 from domain.entities.market import Candle, MarketStats
 from domain.value_objects.interval import Interval
 from domain.value_objects.product_id import ProductId
-
-BTC = ProductId.parse("BTC-USD")
 
 
 class _SlowStatsProvider(FakeMarketDataProvider):
     async def get_stats(self, product: ProductId) -> MarketStats:
         await asyncio.sleep(0.02)
         return await super().get_stats(product)
+
+
+class _RecordingCandlesProvider(FakeMarketDataProvider):
+    def __init__(self) -> None:
+        super().__init__()
+        self.candle_calls: list[tuple[ProductId, Interval, datetime | None]] = []
+
+    async def get_candles(
+        self, product: ProductId, interval: Interval, end: datetime | None
+    ) -> list[Candle]:
+        self.candle_calls.append((product, interval, end))
+        return await super().get_candles(product, interval, end)
 
 
 async def test_lists_markets_sorted_with_descriptions() -> None:
@@ -83,29 +85,18 @@ async def test_unknown_market_is_404_and_malformed_id_is_422() -> None:
     assert malformed == 422
 
 
-async def test_history_page_is_served_from_stored_candles() -> None:
-    candles, collector_state = InMemoryCandleRepository(), InMemoryCollectorState()
-    synced = datetime.now(UTC).replace(second=0, microsecond=0)
-    minutes = [_stored_minute(synced - timedelta(minutes=i)) for i in range(360)]
-    await candles.upsert_many(BTC, Interval.M1, minutes)
-    await collector_state.set(BTC, synced)
-    end = synced - timedelta(minutes=30)
-    app = build_test_app(candles=candles, collector_state=collector_state)
+async def test_older_page_is_fetched_from_the_provider_ending_at_end() -> None:
+    provider = _RecordingCandlesProvider()
+    app = build_test_app(provider=provider)
 
-    status_code, body = await send_request(
-        app, "GET", _url(f"/BTC-USD/candles?interval=1m&end={end:%Y-%m-%dT%H:%M:%SZ}")
+    status_code, _ = await send_request(
+        app, "GET", _url("/BTC-USD/candles?interval=1m&end=2026-12-01T10:00:00Z")
     )
 
     assert status_code == 200
-    assert len(body["data"]) == 300
-    assert body["data"][-1] == {
-        "time": int(end.timestamp()),
-        "open": "100",
-        "high": "101",
-        "low": "99",
-        "close": "100.5",
-        "volume": "2",
-    }
+    assert provider.candle_calls == [
+        (ProductId.parse("BTC-USD"), Interval.M1, datetime(2026, 12, 1, 10, tzinfo=UTC))
+    ]
 
 
 async def test_returns_candles_with_string_decimals_oldest_first() -> None:
@@ -249,17 +240,6 @@ def test_market_openapi_schema_includes_query_parameters() -> None:
     }
     assert {"quote", "q"}.issubset(list_params)
     assert {"interval", "end"}.issubset(candle_params)
-
-
-def _stored_minute(time: datetime) -> Candle:
-    return Candle(
-        time=time,
-        open=Decimal("100"),
-        high=Decimal("101"),
-        low=Decimal("99"),
-        close=Decimal("100.5"),
-        volume=Decimal("2"),
-    )
 
 
 def _url(suffix: str = "") -> str:

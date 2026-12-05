@@ -47,48 +47,6 @@ async def test_upsert_replaces_by_market_interval_and_minute() -> None:
         assert docs[0]["time"] == T0
 
 
-async def test_find_range_rolls_stored_minutes_up_within_the_window() -> None:
-    async with mongo_test_database() as db:
-        repo = MongoCandleRepository(db)
-        await repo.upsert_many(
-            BTC,
-            Interval.M1,
-            [_candle(0, "1"), _candle(3, "2"), _candle(5, "3"), _candle(9, "4"), _candle(10, "5")],
-        )
-        await repo.upsert_many(ProductId.parse("ETH-USD"), Interval.M1, [_candle(1, "9")])
-
-        found = await repo.find_range(
-            BTC, Interval.M5, T0 + timedelta(minutes=1), T0 + timedelta(minutes=9)
-        )
-
-        assert [(c.time, c.close, c.volume) for c in found] == [
-            (T0, Decimal("2"), Decimal("0.00000004")),
-            (T0 + timedelta(minutes=5), Decimal("4"), Decimal("0.00000008")),
-        ]
-        assert found[0].open == Decimal("59162.9")
-        assert found[0].high == Decimal("59200")
-
-
-async def test_find_range_returns_minutes_as_stored() -> None:
-    async with mongo_test_database() as db:
-        repo = MongoCandleRepository(db)
-        await repo.upsert_many(BTC, Interval.M1, [_candle(1, "2"), _candle(0, "1")])
-
-        found = await repo.find_range(BTC, Interval.M1, T0, T0 + timedelta(minutes=1))
-
-        assert found == [_candle(0, "1"), _candle(1, "2")]
-
-
-async def test_earliest_time_is_the_oldest_stored_minute() -> None:
-    async with mongo_test_database() as db:
-        repo = MongoCandleRepository(db)
-
-        assert await repo.earliest_time(BTC) is None
-        await repo.upsert_many(BTC, Interval.M1, [_candle(7, "1"), _candle(2, "1")])
-
-        assert await repo.earliest_time(BTC) == T0 + timedelta(minutes=2)
-
-
 async def test_collector_state_round_trip() -> None:
     async with mongo_test_database() as db:
         state = MongoCollectorStateRepository(db)

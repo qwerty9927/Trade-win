@@ -15,7 +15,6 @@ from application.services.pnl_service import PnlService
 from application.services.watchlist_service import WatchlistService
 from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
-from application.use_cases.get_candles import GetCandles
 from application.use_cases.record_fill import RecordFill
 
 
@@ -25,7 +24,6 @@ class AppState:
 
     live: LiveMarketHub
     markets: MarketService
-    get_candles: GetCandles
     watchlists: WatchlistService
     create_watchlist: CreateWatchlist
     drawings: DrawingService
@@ -49,11 +47,6 @@ def get_live_hub(state: Annotated[AppState, Depends(get_state)]) -> LiveMarketHu
 def get_market_service(state: Annotated[AppState, Depends(get_state)]) -> MarketService:
     """Provide `MarketService` for market endpoints."""
     return state.markets
-
-
-def get_get_candles(state: Annotated[AppState, Depends(get_state)]) -> GetCandles:
-    """Provide `GetCandles` use case for GET `/markets/{product_id}/candles`."""
-    return state.get_candles
 
 
 def get_watchlist_service(state: Annotated[AppState, Depends(get_state)]) -> WatchlistService:

@@ -11,14 +11,11 @@ from pymongo.errors import PyMongoError
 from domain.entities.market import Candle
 from domain.value_objects.interval import Interval
 from domain.value_objects.product_id import ProductId
-from infrastructure.database.decimal128 import from_decimal128, to_decimal128
+from infrastructure.database.decimal128 import to_decimal128
 from shared.errors import DatabaseError
 from shared.helpers import ensure_utc, now_utc_ms
 
 CANDLE_COLLECTION = "candles"
-# Only 1m candles are stored; every chart interval is rolled up from them.
-STORED_INTERVAL = Interval.M1
-_MS_PER_SECOND = 1000
 
 
 class MongoCandleRepository:
@@ -50,82 +47,6 @@ class MongoCandleRepository:
             await self._collection.bulk_write(operations, ordered=False)
         except PyMongoError as exc:
             raise DatabaseError(f"database error: {exc}") from exc
-
-    async def find_range(
-        self, product: ProductId, interval: Interval, start: datetime, end: datetime
-    ) -> list[Candle]:
-        """Group stored minutes into `interval` buckets in one aggregation, oldest first."""
-        pipeline = _rollup_pipeline(product, interval, ensure_utc(start), ensure_utc(end))
-
-        try:
-            cursor = await self._collection.aggregate(pipeline)
-            documents = await cursor.to_list()
-        except PyMongoError as exc:
-            raise DatabaseError(f"database error: {exc}") from exc
-        return [_from_bucket(document) for document in documents]
-
-    async def earliest_time(self, product: ProductId) -> datetime | None:
-        """Return the time of the oldest stored minute for `product`."""
-
-        try:
-            document = await self._collection.find_one(
-                {"product_id": product.value, "interval": STORED_INTERVAL.value},
-                projection={"time": 1, "_id": 0},
-                sort=[("time", 1)],
-            )
-        except PyMongoError as exc:
-            raise DatabaseError(f"database error: {exc}") from exc
-
-        if document is None:
-            return None
-        return _read_time(document.get("time"))
-
-
-def _rollup_pipeline(
-    product: ProductId, interval: Interval, start: datetime, end: datetime
-) -> list[dict[str, object]]:
-    epoch_ms = {"$toLong": "$time"}
-    bucket_ms = interval.seconds * _MS_PER_SECOND
-    bucket = {"$toDate": {"$subtract": [epoch_ms, {"$mod": [epoch_ms, bucket_ms]}]}}
-    return [
-        {
-            "$match": {
-                "product_id": product.value,
-                "interval": STORED_INTERVAL.value,
-                "time": {"$gte": start, "$lte": end},
-            }
-        },
-        # `$first`/`$last` follow this order, giving each bucket its open and close.
-        {"$sort": {"time": 1}},
-        {
-            "$group": {
-                "_id": bucket,
-                "open": {"$first": "$open"},
-                "high": {"$max": "$high"},
-                "low": {"$min": "$low"},
-                "close": {"$last": "$close"},
-                "volume": {"$sum": "$volume"},
-            }
-        },
-        {"$sort": {"_id": 1}},
-    ]
-
-
-def _from_bucket(document: dict[str, object]) -> Candle:
-    return Candle(
-        time=_read_time(document.get("_id")),
-        open=from_decimal128(document.get("open"), "open"),
-        high=from_decimal128(document.get("high"), "high"),
-        low=from_decimal128(document.get("low"), "low"),
-        close=from_decimal128(document.get("close"), "close"),
-        volume=from_decimal128(document.get("volume"), "volume"),
-    )
-
-
-def _read_time(value: object) -> datetime:
-    if not isinstance(value, datetime):
-        raise DatabaseError("corrupt candle document: invalid time")
-    return ensure_utc(value)
 
 
 def _to_document(
