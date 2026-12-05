@@ -8,11 +8,13 @@ import { Legend } from "@/features/chart/components/overlays/Legend";
 import { ReconnectBanner } from "@/features/chart/components/overlays/ReconnectBanner";
 import { type EntryLine, PriceChart } from "@/features/chart/components/price-chart/PriceChart";
 import { type SidePanelTab, SidePanelTabs } from "@/features/chart/components/SidePanelTabs";
+import { useChartTimeZone, writeChartTimeZone } from "@/features/chart/hooks/useChartTimeZone";
 import { useLiveBars } from "@/features/chart/hooks/useLiveBars";
 import { useLiveFeed } from "@/features/chart/hooks/useLiveFeed";
 import { useMarketData } from "@/features/chart/hooks/useMarketData";
 import { useOlderBars } from "@/features/chart/hooks/useOlderBars";
 import { tickerToStats } from "@/features/chart/utils/liveFeed";
+import { formatClock, formatTimeOfDay, resolveTimeZone } from "@/features/chart/utils/timeZone";
 import {
   type AnyRailToolId,
   DrawingInspectorBar,
@@ -30,8 +32,10 @@ import { useNow } from "@/hooks/useNow";
 import { type ChartBar, lastBar, mergeOlderBars } from "@/lib/market/candles";
 import { chartHref } from "@/lib/market/chartParams";
 import { type Interval, intervalSeconds } from "@/lib/market/intervals";
-import { formatPrice, formatUtcClock } from "@/lib/utils/format";
+import { formatPrice } from "@/lib/utils/format";
 import type { Market } from "@/types/market";
+
+const DAY_SECONDS = 86_400;
 
 type Props = {
   readonly markets: readonly Market[];
@@ -58,6 +62,8 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
 
   const favorites = useDrawingFavorites();
   const positionAccount = usePositionAccount();
+  const timeZoneChoice = useChartTimeZone();
+  const timeZone = resolveTimeZone(timeZoneChoice);
 
   const { data, retry } = useMarketData(symbol, interval);
   const history = data.status === "ready" ? data.bars : null;
@@ -86,9 +92,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
     feed.retryAt !== null && now
       ? Math.max(0, Math.ceil((feed.retryAt - now.getTime()) / 1000))
       : null;
-  const lastCandleAt = latest
-    ? `${formatUtcClock(new Date(latest.time * 1000)).slice(0, 5)} UTC`
-    : null;
+  const lastCandleAt = latest ? formatTimeOfDay(latest.time, timeZone) : null;
 
   const selectedDrawing =
     drawingsStore.drawings.find((d) => d.id === selectedDrawingId) ?? null;
@@ -197,6 +201,8 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
         retryIn={retryIn}
         onOpenPicker={() => setPickerOpen(true)}
         onSelectInterval={selectInterval}
+        timeZone={timeZoneChoice}
+        onSelectTimeZone={writeChartTimeZone}
         onReload={retry}
       />
 
@@ -274,6 +280,8 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                   positionAccount={positionAccount}
                   onNeedOlderBars={loadOlder}
                   entryLine={entryLineOf(futuresPosition)}
+                  timeZone={timeZone}
+                  isIntraday={intervalSeconds(interval) < DAY_SECONDS}
                   fillBoxes={positionBoxes}
                 />
                 {showFavoritesBar && favorites.length > 0 && (
@@ -335,7 +343,7 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
                     : `${drawingsStore.drawings.length} drawings`}
               </span>
             </div>
-            <span>{now ? formatUtcClock(now) : ""}</span>
+            <span>{now ? formatClock(now, timeZone) : ""}</span>
           </footer>
         </main>
 
