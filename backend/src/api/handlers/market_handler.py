@@ -12,15 +12,13 @@ from api.dto.market import (
     MarketStatsRead,
     parse_product_id,
 )
-from api.state import get_get_candles, get_market_service
+from api.state import get_market_service
 from application.services.market_service import MarketService
-from application.use_cases.get_candles import GetCandles
 from shared.response import ApiResponse
 
 _MarketListQueryDep = Annotated[MarketListQuery, Query()]
 _CandleQueryDep = Annotated[CandleQuery, Query()]
 _MarketServiceDep = Annotated[MarketService, Depends(get_market_service)]
-_GetCandlesDep = Annotated[GetCandles, Depends(get_get_candles)]
 
 router = APIRouter(prefix="/markets", tags=["markets"])
 
@@ -49,12 +47,12 @@ async def get_market(
 async def get_candles(
     product_id: str,
     query: _CandleQueryDep,
-    use_case: _GetCandlesDep,
+    service: _MarketServiceDep,
 ) -> ApiResponse[list[CandleRead]]:
-    """Fetch OHLCV candles for a market pair, from stored history when it covers the page."""
+    """Fetch OHLCV candles for a market pair."""
     parsed_id = parse_product_id(product_id)
     request = query.to_request()
-    candles = await use_case.execute(parsed_id, request.interval, request.end)
+    candles = await service.candles(parsed_id, request.interval, request.end)
     return ApiResponse.ok([CandleRead.from_domain(candle) for candle in candles])
 
 

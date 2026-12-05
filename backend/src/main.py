@@ -2,7 +2,6 @@
 
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
-from datetime import timedelta
 
 import uvicorn
 from dotenv import load_dotenv
@@ -18,7 +17,6 @@ from application.services.pnl_service import PnlService
 from application.services.watchlist_service import WatchlistService
 from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
-from application.use_cases.get_candles import GetCandles
 from application.use_cases.record_fill import RecordFill
 from config.settings import Settings
 from infrastructure.database.mongo import (
@@ -28,10 +26,6 @@ from infrastructure.database.mongo import (
 )
 from infrastructure.external.coinbase.client import CoinbaseClient
 from infrastructure.external.coinbase.feed import CoinbaseFeed
-from infrastructure.repositories.candle_repository_impl import MongoCandleRepository
-from infrastructure.repositories.collector_state_repository_impl import (
-    MongoCollectorStateRepository,
-)
 from infrastructure.repositories.drawing_repository_impl import (
     MongoDrawingRepository,
 )
@@ -96,13 +90,6 @@ async def _app_lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
         fastapi_app.state.container = AppState(
             live=live,
             markets=markets,
-            get_candles=GetCandles(
-                markets,
-                MongoCandleRepository(db),
-                MongoCollectorStateRepository(db),
-                coinbase,
-                lookback=timedelta(days=settings.collector_lookback_days),
-            ),
             watchlists=WatchlistService(repository),
             create_watchlist=CreateWatchlist(repository),
             drawings=DrawingService(drawing_repository),

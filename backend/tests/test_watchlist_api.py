@@ -10,6 +10,7 @@ from api.routes import create_app
 from api.state import AppState
 from application.services.drawing_service import DrawingService
 from application.services.live_market_hub import LiveMarketHub
+from application.services.market_service import MarketService
 from application.services.watchlist_service import WatchlistService
 from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
@@ -17,10 +18,10 @@ from conftest import (
     API,
     FakeFeed,
     FakeHealth,
+    FakeMarketDataProvider,
     InMemoryDrawingRepository,
     build_test_app,
     fill_state,
-    market_state,
     send_raw_request,
     send_request,
 )
@@ -252,7 +253,7 @@ async def test_database_error_returns_enveloped_503_without_internals() -> None:
     app = create_app(
         AppState(
             live=LiveMarketHub(FakeFeed(), max_viewers=10),
-            **market_state(),
+            markets=MarketService(FakeMarketDataProvider(), ttl_secs=60.0),
             watchlists=WatchlistService(repo),
             create_watchlist=CreateWatchlist(repo),
             drawings=DrawingService(drawing_repo),
