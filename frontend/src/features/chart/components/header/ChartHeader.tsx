@@ -3,7 +3,9 @@
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { IntervalSelector } from "@/features/chart/components/header/IntervalSelector";
 import { LiveStatus } from "@/features/chart/components/header/LiveStatus";
+import { TimeZoneSelector } from "@/features/chart/components/header/TimeZoneSelector";
 import type { LiveStatus as FeedStatus } from "@/features/chart/hooks/useLiveFeed";
+import type { TimeZoneChoice } from "@/features/chart/utils/timeZone";
 import type { Interval } from "@/lib/market/intervals";
 
 type Props = {
@@ -14,10 +16,12 @@ type Props = {
   readonly retryIn: number | null;
   readonly onOpenPicker: () => void;
   readonly onSelectInterval: (next: Interval) => void;
+  readonly timeZone: TimeZoneChoice;
+  readonly onSelectTimeZone: (next: TimeZoneChoice) => void;
   readonly onReload: () => void;
 };
 
-/** Top toolbar: pair picker button, interval selector, live status and history reload. */
+/** Top toolbar: pair picker button, interval and time zone selectors, live status and history reload. */
 export function ChartHeader({
   symbol,
   interval,
@@ -25,6 +29,8 @@ export function ChartHeader({
   retryIn,
   onOpenPicker,
   onSelectInterval,
+  timeZone,
+  onSelectTimeZone,
   onReload,
 }: Props) {
   return (
@@ -44,6 +50,8 @@ export function ChartHeader({
       </button>
       <span aria-hidden className="h-5 w-px bg-line" />
       <IntervalSelector value={interval} onChange={onSelectInterval} />
+      <span aria-hidden className="h-5 w-px bg-line" />
+      <TimeZoneSelector value={timeZone} onChange={onSelectTimeZone} />
       <span className="ml-auto" />
       <LiveStatus status={feedStatus} retryIn={retryIn} />
       <button

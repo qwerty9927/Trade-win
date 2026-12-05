@@ -5,7 +5,6 @@ import {
   formatChange,
   formatPercent,
   formatPrice,
-  formatUtcClock,
   formatVolume,
   trendOf,
 } from "@/lib/utils/format";
@@ -48,6 +47,5 @@ describe("format", () => {
       "flat",
       "flat",
     ]);
-    expect(formatUtcClock(new Date("2026-11-29T15:22:27.900Z"))).toBe("15:22:27 UTC");
   });
 });

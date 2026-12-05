@@ -9,12 +9,14 @@ import {
   LineStyle,
   type LogicalRange,
   type MouseEventParams,
+  type Time,
   type UTCTimestamp,
   createChart,
 } from "lightweight-charts";
 import { useEffect, useRef } from "react";
 
 import { candleOptions, chartOptions, readPalette } from "@/features/chart/components/price-chart/chartTheme";
+import { formatCrosshairTime, formatTickMark } from "@/features/chart/utils/timeZone";
 import {
   type AnyRailToolId,
   type ChartDrawing,
@@ -70,10 +72,19 @@ interface PriceChartProps {
   /** Called when the view nears the oldest loaded bar, to load an older page. */
   readonly onNeedOlderBars: () => void;
   readonly entryLine: EntryLine | null;
+  /** IANA zone the time axis and crosshair label times in; bar times stay UTC. */
+  readonly timeZone: string;
+  /** False for daily bars, whose labels show dates only. */
+  readonly isIntraday: boolean;
 }
 
 function candlePoint({ time, open, high, low, close }: ChartBar) {
   return { time: time as UTCTimestamp, open, high, low, close };
+}
+
+/** Candle times are always UTC seconds here; other `Time` shapes never reach the chart. */
+function utcSecondsOf(time: Time): number {
+  return typeof time === "number" ? time : 0;
 }
 
 function volumePoints(bars: readonly ChartBar[]) {
@@ -104,6 +115,8 @@ export function PriceChart({
   positionAccount,
   onNeedOlderBars,
   entryLine,
+  timeZone,
+  isIntraday,
 }: PriceChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ChartApi | null>(null);
@@ -248,6 +261,19 @@ export function PriceChart({
       },
     });
   }, [priceIncrement]);
+
+  useEffect(() => {
+    // Only the labels change: bars, drawings and fill boxes keep their UTC times.
+    apiRef.current?.chart.applyOptions({
+      localization: {
+        timeFormatter: (time: Time) => formatCrosshairTime(utcSecondsOf(time), timeZone, isIntraday),
+      },
+      timeScale: {
+        tickMarkFormatter: (time: Time, tickMarkType: number) =>
+          formatTickMark(utcSecondsOf(time), tickMarkType, timeZone, isIntraday),
+      },
+    });
+  }, [timeZone, isIntraday]);
 
   const entryPrice = entryLine?.price ?? null;
   const entrySide = entryLine?.side ?? null;

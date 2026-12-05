@@ -1,5 +1,5 @@
 type Props = {
-  /** "15:22 UTC" of the last candle shown, if any. */
+  /** "15:22 UTC" (in the chart's time zone) of the last candle shown, if any. */
   readonly lastCandleAt: string | null;
   readonly retryIn: number | null;
   readonly onRetryNow: () => void;

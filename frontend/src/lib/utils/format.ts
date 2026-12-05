@@ -57,8 +57,3 @@ export function trendOf(value: string | number): Trend {
   if (parsed < 0) return "down";
   return "flat";
 }
-
-/** "15:22:27 UTC" */
-export function formatUtcClock(date: Date): string {
-  return `${date.toISOString().slice(11, 19)} UTC`;
-}
