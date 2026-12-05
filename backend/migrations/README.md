@@ -38,3 +38,7 @@ Document shapes:
 
 Put one-off data migrations here as numbered scripts (e.g. `0001_backfill_x.js` for
 `mongosh`), and record each one in this table.
+
+| Script | What it does | Run |
+|---|---|---|
+| `0001_round_futures_fill_sizes.py` | Truncates `futures_fills.size` to 8 decimals (the precision the record form saves); originals go to `futures_fills_size_backup_0001`, `--rollback` restores them | `PYTHONPATH=src uv run python migrations/0001_round_futures_fill_sizes.py [--apply\|--rollback]` (dry run without a flag) |
