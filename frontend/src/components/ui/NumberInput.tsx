@@ -10,6 +10,8 @@ type Props = {
   /** Called with the parsed number on blur or Enter; return false to reject it and revert. */
   readonly onCommit: (value: number) => boolean;
   readonly onFocus?: () => void;
+  /** Called on every keystroke with the typed number, or null while the text isn't one. */
+  readonly onDraftChange?: (value: number | null) => void;
   /** When given, emptying the field calls it instead of reverting (for optional values). */
   readonly onClear?: () => void;
   readonly widthClassName?: string;
@@ -29,6 +31,7 @@ export function NumberInput({
   value,
   onCommit,
   onFocus,
+  onDraftChange,
   onClear,
   widthClassName = "w-16",
   placeholder,
@@ -72,6 +75,7 @@ export function NumberInput({
           const next = event.target.value;
           setDraft(next);
           setInvalid(next.trim() !== "" && !Number.isFinite(Number(next)));
+          onDraftChange?.(parseDraft(next));
         }}
         onBlur={commitDraft}
         onKeyDown={(event) => {
@@ -88,6 +92,11 @@ export function NumberInput({
       />
     </label>
   );
+}
+
+function parseDraft(text: string): number | null {
+  const parsed = Number(text.trim());
+  return text.trim() !== "" && Number.isFinite(parsed) ? parsed : null;
 }
 
 function toText(value: number | null): string {

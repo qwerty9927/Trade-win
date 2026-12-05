@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { FuturesFill } from "@/features/pnl/types/futuresJournal";
-import { exitPnl } from "@/features/pnl/utils/exitPnl";
+import { exitPnl, pnlAtLevel } from "@/features/pnl/utils/exitPnl";
 
 const fill = (overrides: Partial<FuturesFill> = {}): FuturesFill => ({
   trade_id: "t1",
@@ -38,5 +38,16 @@ describe("exitPnl", () => {
 
   it("returns null for levels the fill doesn't have", () => {
     expect(exitPnl(fill({ take_profit: null, stop_loss: null }))).toEqual({ takeProfit: null, stopLoss: null });
+  });
+});
+
+describe("pnlAtLevel", () => {
+  it("prices any typed level against the fill's entry and size", () => {
+    expect(pnlAtLevel(fill(), 45_000)).toBeCloseTo(5.033556, 6);
+    expect(pnlAtLevel(fill({ side: "SELL", size: "2", price: "100" }), 90)).toBe(20);
+  });
+
+  it("returns null without a level", () => {
+    expect(pnlAtLevel(fill(), null)).toBeNull();
   });
 });

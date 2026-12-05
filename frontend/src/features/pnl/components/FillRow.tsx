@@ -127,7 +127,7 @@ export function FillRow({
         {hidden && " · hidden on chart"}
       </time>
 
-      {editing && <FillExitEditor fill={fill} saving={saving} onSave={onUpdate} />}
+      {editing && <FillExitEditor fill={fill} quote={quote} saving={saving} onSave={onUpdate} />}
     </li>
   );
 }
