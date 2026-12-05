@@ -3,12 +3,43 @@
 from collections.abc import Sequence
 from dataclasses import replace
 from datetime import datetime
+from decimal import Decimal
+from typing import Any, ClassVar, Protocol
 
-from domain.entities.fill import Fill
-from domain.value_objects.trade import TradeId, TradeType
+from domain.value_objects.trade import TradeId, TradeSide, TradeType
 
 
-def effective_fills(fills: Sequence[Fill]) -> list[Fill]:
+class LedgerFill(Protocol):
+    """Any frozen fill dataclass the ledger can resolve (spot or futures)."""
+
+    __dataclass_fields__: ClassVar[dict[str, Any]]
+
+    @property
+    def trade_id(self) -> TradeId: ...
+
+    @property
+    def side(self) -> TradeSide: ...
+
+    @property
+    def price(self) -> Decimal: ...
+
+    @property
+    def size(self) -> Decimal: ...
+
+    @property
+    def commission(self) -> Decimal: ...
+
+    @property
+    def trade_time(self) -> datetime: ...
+
+    @property
+    def trade_type(self) -> TradeType: ...
+
+    @property
+    def original_trade_id(self) -> TradeId | None: ...
+
+
+def effective_fills[F: LedgerFill](fills: Sequence[F]) -> list[F]:
     """Apply reversals and corrections, returning plain fills oldest first.
 
     A `REVERSAL` removes the fill it names. A `CORRECTION` replaces the named fill's
@@ -23,7 +54,7 @@ def effective_fills(fills: Sequence[Fill]) -> list[Fill]:
         for fill in ordered
         if fill.trade_type is TradeType.REVERSAL and fill.original_trade_id is not None
     }
-    corrections: dict[TradeId, Fill] = {
+    corrections: dict[TradeId, F] = {
         fill.original_trade_id: fill
         for fill in ordered
         if fill.trade_type is TradeType.CORRECTION and fill.original_trade_id is not None
@@ -35,7 +66,7 @@ def effective_fills(fills: Sequence[Fill]) -> list[Fill]:
     ]
 
 
-def _corrected(fill: Fill, correction: Fill | None) -> Fill:
+def _corrected[F: LedgerFill](fill: F, correction: F | None) -> F:
 
     if correction is None:
         return fill
@@ -48,5 +79,5 @@ def _corrected(fill: Fill, correction: Fill | None) -> Fill:
     )
 
 
-def _chronological(fill: Fill) -> tuple[datetime, str]:
+def _chronological(fill: LedgerFill) -> tuple[datetime, str]:
     return (fill.trade_time, fill.trade_id.value)
