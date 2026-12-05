@@ -5,6 +5,7 @@ import {
   fetchFuturesPosition,
   recordFuturesFill,
   reverseFuturesFill,
+  updateFuturesFill,
 } from "@/features/pnl/services/futuresJournalApi";
 import type { FuturesFill } from "@/features/pnl/types/futuresJournal";
 import { MarketRequestError } from "@/lib/api/browserClient";
@@ -26,6 +27,9 @@ const stored: FuturesFill = {
   trade_type: "FILL",
   original_trade_id: null,
   created_at: "2026-12-05T08:00:01.000Z",
+  take_profit: null,
+  stop_loss: null,
+  show_on_chart: true,
 };
 
 function bodyOf(fetchMock: ReturnType<typeof vi.fn>): Record<string, unknown> {
@@ -50,7 +54,7 @@ describe("futuresJournalApi", () => {
     const fetchMock = vi.fn().mockResolvedValue(ok(stored, 201));
 
     const saved = await recordFuturesFill(
-      { productId: "BTC-USD", side: "BUY", price: 100, size: 0.5, fee: 0.02, leverage: 20, time: NOW },
+      { productId: "BTC-USD", side: "BUY", price: 100, size: 0.5, fee: 0.02, leverage: 20, time: NOW, takeProfit: 120, stopLoss: 95 },
       fetchMock,
     );
 
@@ -66,6 +70,8 @@ describe("futuresJournalApi", () => {
       leverage: 20,
       trade_time: "2026-12-05T08:30:00.000Z",
       trade_type: "FILL",
+      take_profit: "120",
+      stop_loss: "95",
     });
     expect(String(body.trade_id)).toMatch(/^manual-[0-9a-f-]{36}$/);
   });
@@ -74,13 +80,14 @@ describe("futuresJournalApi", () => {
     const fetchMock = vi.fn().mockResolvedValue(ok(stored, 201));
 
     await recordFuturesFill(
-      { productId: "SHIB-USD", side: "SELL", price: 0.0000001, size: 1e21, fee: 0, leverage: 1, time: NOW },
+      { productId: "SHIB-USD", side: "SELL", price: 0.0000001, size: 1e21, fee: 0, leverage: 1, time: NOW, takeProfit: null, stopLoss: null },
       fetchMock,
     );
 
     const body = bodyOf(fetchMock);
     expect(body.price).toBe("0.0000001");
     expect(body.size).toBe("1000000000000000000000");
+    expect(body).not.toHaveProperty("take_profit");
   });
 
   it("reverses a fill by recording a REVERSAL that names it", async () => {
@@ -103,6 +110,19 @@ describe("futuresJournalApi", () => {
     expect(String(body.trade_id)).toMatch(/^reversal-/);
   });
 
+  it("patches exit levels and chart visibility of one fill", async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(ok(stored)));
+
+    await updateFuturesFill("manual 1", { take_profit: "130", stop_loss: "90" }, fetchMock);
+    await updateFuturesFill("manual 1", { show_on_chart: false }, fetchMock);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/futures-fills/manual%201");
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(String(init.body))).toEqual({ take_profit: "130", stop_loss: "90" });
+    expect(JSON.parse(String((fetchMock.mock.calls[1]?.[1] as RequestInit).body))).toEqual({ show_on_chart: false });
+  });
+
   it("surfaces the backend's error message", async () => {
     const fetchMock = vi
       .fn()
@@ -112,7 +132,7 @@ describe("futuresJournalApi", () => {
 
     await expect(
       recordFuturesFill(
-        { productId: "BTC-USD", side: "BUY", price: 1, size: 1, fee: 0, leverage: 500, time: NOW },
+        { productId: "BTC-USD", side: "BUY", price: 1, size: 1, fee: 0, leverage: 500, time: NOW, takeProfit: null, stopLoss: null },
         fetchMock,
       ),
     ).rejects.toEqual(new MarketRequestError("leverage: must be…", 422));

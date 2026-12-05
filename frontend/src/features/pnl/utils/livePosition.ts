@@ -5,8 +5,7 @@
  * price, and the closing fee is not deducted, so every figure is an estimate.
  */
 
-import { liquidationPrice } from "@/features/pnl/utils/futuresPnl";
-import { type TradeSide, directionOf } from "@/features/pnl/utils/tradePnl";
+import { type TradeSide, directionOf, liquidationPrice } from "@/features/pnl/utils/futuresPnl";
 import type { FuturesPosition } from "@/features/pnl/types/futuresJournal";
 
 const PERCENT = 100;

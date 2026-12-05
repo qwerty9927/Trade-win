@@ -17,6 +17,7 @@ import { useEffect, useRef } from "react";
 
 import { candleOptions, chartOptions, readPalette } from "@/features/chart/components/price-chart/chartTheme";
 import { formatCrosshairTime, formatTickMark } from "@/features/chart/utils/timeZone";
+import { useFillBoxLayer } from "@/features/chart/hooks/fillBoxLayer";
 import {
   type AnyRailToolId,
   type ChartDrawing,
@@ -27,6 +28,7 @@ import {
   type UpdateDrawingPayload,
   useDrawingController,
 } from "@/features/drawings";
+import type { FillBox } from "@/features/pnl";
 import { type ChartBar, diffBars, isUpBar } from "@/lib/market/candles";
 import { withAlpha } from "@/lib/utils/color";
 import { decimalsFor } from "@/lib/utils/format";
@@ -76,6 +78,8 @@ interface PriceChartProps {
   readonly timeZone: string;
   /** False for daily bars, whose labels show dates only. */
   readonly isIntraday: boolean;
+  /** Read-only Long/Short boxes of your recorded fills that have TP/SL. */
+  readonly fillBoxes: readonly FillBox[];
 }
 
 function candlePoint({ time, open, high, low, close }: ChartBar) {
@@ -117,6 +121,7 @@ export function PriceChart({
   entryLine,
   timeZone,
   isIntraday,
+  fillBoxes,
 }: PriceChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ChartApi | null>(null);
@@ -274,6 +279,8 @@ export function PriceChart({
       },
     });
   }, [timeZone, isIntraday]);
+
+  useFillBoxLayer(apiRef, fillBoxes, bars);
 
   const entryPrice = entryLine?.price ?? null;
   const entrySide = entryLine?.side ?? null;

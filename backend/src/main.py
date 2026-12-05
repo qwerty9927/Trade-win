@@ -21,6 +21,7 @@ from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
 from application.use_cases.record_fill import RecordFill
 from application.use_cases.record_futures_fill import RecordFuturesFill
+from application.use_cases.update_futures_fill import UpdateFuturesFill
 from config.settings import Settings
 from infrastructure.database.mongo import (
     MongoHealth,
@@ -107,6 +108,7 @@ async def _app_lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
             futures_fills=FuturesFillService(futures_fill_repository),
             record_futures_fill=RecordFuturesFill(futures_fill_repository),
             futures_position=FuturesPositionService(futures_fill_repository),
+            update_futures_fill=UpdateFuturesFill(futures_fill_repository),
             database_health=MongoHealth(db),
         )
         yield

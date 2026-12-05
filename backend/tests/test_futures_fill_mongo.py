@@ -9,7 +9,8 @@ from bson.decimal128 import Decimal128
 from pymongo.asynchronous.database import AsyncDatabase
 
 from conftest import mongo_test_database
-from domain.entities.futures_fill import NewFuturesFill
+from domain.entities.futures_fill import FuturesFillPatch, NewFuturesFill
+from domain.value_objects.exit_levels import ExitLevels
 from domain.value_objects.leverage import Leverage
 from domain.value_objects.product_id import ProductId
 from domain.value_objects.trade import TradeId, TradeSide, TradeType
@@ -75,6 +76,9 @@ async def test_valid_document_maps_to_a_futures_fill() -> None:
 
     assert fill is not None
     assert fill.leverage == Leverage(10)
+    # Documents written before exit levels existed read as none, shown on the chart.
+    assert fill.exit_levels is None
+    assert fill.show_on_chart is True
 
 
 @pytest.mark.parametrize(
@@ -86,6 +90,9 @@ async def test_valid_document_maps_to_a_futures_fill() -> None:
         {"leverage": 0},
         {"side": "HOLD"},
         {"price": "1"},
+        {"take_profit": Decimal128("2")},
+        {"take_profit": Decimal128("2"), "stop_loss": "0.5"},
+        {"show_on_chart": "yes"},
     ],
 )
 async def test_corrupt_futures_fill_document_raises_database_error(
@@ -132,3 +139,22 @@ async def test_mongo_futures_fill_listing_orders() -> None:
         assert oldest_first[2].original_trade_id == TradeId("a")
         assert [fill.trade_id.value for fill in page] == ["r", "e"]
         assert total == 4
+
+
+@pytest.mark.integration
+async def test_mongo_futures_fill_exit_levels_and_visibility_update() -> None:
+    async with mongo_test_database() as db:
+        repository = MongoFuturesFillRepository(db)
+        levels = ExitLevels(Decimal("50000"), Decimal("70000"))
+        await repository.insert(_new("f-1", 0, exit_levels=levels))
+
+        hidden = await repository.update(TradeId("f-1"), FuturesFillPatch(show_on_chart=False))
+        cleared = await repository.update(
+            TradeId("f-1"), FuturesFillPatch(set_exit_levels=True, exit_levels=None)
+        )
+        missing = await repository.update(TradeId("nope"), FuturesFillPatch(show_on_chart=True))
+
+        assert hidden is not None and hidden.exit_levels == levels
+        assert hidden.show_on_chart is False
+        assert cleared is not None and cleared.exit_levels is None
+        assert missing is None
