@@ -34,7 +34,7 @@ Document shapes:
 - `candles`: `{ product_id: "BTC-USD", interval: "1m", time: Date (bucket start, UTC), open, high, low, close, volume: Decimal128, updated_at: Date }`
 - `collector_state`: `{ _id: "BTC-USD", synced_through: Date, updated_at: Date }`
 - `fills`: `{ _id: "<trade_id>", product_id: "BTC-USD", side: "BUY"|"SELL", price, size, commission: Decimal128, trade_time: Date (UTC, ms), trade_type: "FILL"|"REVERSAL"|"CORRECTION", original_trade_id: string|null, created_at: Date }`
-- `futures_fills`: the `fills` shape plus `leverage: int` (1-125)
+- `futures_fills`: the `fills` shape plus `leverage: int` (1-125), `take_profit`, `stop_loss`: Decimal128|null (both or neither) and `show_on_chart: bool`; documents without the last three read as no exit levels, shown
 
 Put one-off data migrations here as numbered scripts (e.g. `0001_backfill_x.js` for
 `mongosh`), and record each one in this table.
