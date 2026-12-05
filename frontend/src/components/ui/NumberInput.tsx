@@ -10,6 +10,8 @@ type Props = {
   /** Called with the parsed number on blur or Enter; return false to reject it and revert. */
   readonly onCommit: (value: number) => boolean;
   readonly onFocus?: () => void;
+  /** When given, emptying the field calls it instead of reverting (for optional values). */
+  readonly onClear?: () => void;
   readonly widthClassName?: string;
   readonly placeholder?: string;
 };
@@ -25,6 +27,7 @@ export function NumberInput({
   value,
   onCommit,
   onFocus,
+  onClear,
   widthClassName = "w-16",
   placeholder,
 }: Props) {
@@ -40,6 +43,10 @@ export function NumberInput({
 
   const commitDraft = () => {
     const trimmed = draft.trim();
+    if (trimmed === "" && onClear) {
+      onClear();
+      return;
+    }
     const parsed = Number(trimmed);
     const accepted = trimmed !== "" && Number.isFinite(parsed) && onCommit(parsed);
     if (!accepted) {

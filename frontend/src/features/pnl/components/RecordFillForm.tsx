@@ -3,9 +3,10 @@
 import { useState } from "react";
 
 import { NumberInput } from "@/components/ui/NumberInput";
-import { Segmented } from "@/features/pnl/components/PanelControls";
+import { QuantityRow, Segmented } from "@/features/pnl/components/PanelControls";
 import type { FillSide, FuturesFillInput } from "@/features/pnl/types/futuresJournal";
 import { MAX_LEVERAGE } from "@/features/pnl/utils/futuresPnl";
+import { type SizeUnit, exitLevelProblem, quantityFor } from "@/features/pnl/utils/recordSize";
 
 type Props = {
   readonly base: string | undefined;
@@ -25,27 +26,42 @@ const SIDES: readonly { readonly value: FillSide; readonly label: string }[] = [
 export function RecordFillForm({ base, quote, lastPrice, defaultLeverage, saving, onRecord }: Props) {
   const [side, setSide] = useState<FillSide>("BUY");
   const [price, setPrice] = useState<number | null>(null);
+  const [unit, setUnit] = useState<SizeUnit>("base");
   const [size, setSize] = useState<number | null>(null);
   const [fee, setFee] = useState(0);
   const [leverage, setLeverage] = useState(defaultLeverage);
-  const [filledAt, setFilledAt] = useState("");
+  const [takeProfit, setTakeProfit] = useState<number | null>(null);
+  const [stopLoss, setStopLoss] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   const fillPrice = price ?? lastPrice;
-  const time = filledAt === "" ? null : new Date(filledAt);
-  const timeValid = time === null || !Number.isNaN(time.getTime());
+  const qty = quantityFor(unit, size, fillPrice, leverage);
+  const unitOptions = [
+    { value: "base" as const, label: base ?? "Qty" },
+    { value: "margin" as const, label: quote ?? "Margin" },
+  ];
 
   // Inputs commit on blur, so the button stays enabled and checks the fields when clicked.
   const submit = async () => {
-    const missing = findMissing(fillPrice, size, timeValid);
+    const missing = findProblem(side, fillPrice, qty, takeProfit, stopLoss);
     setProblem(missing);
-    if (missing !== null || fillPrice === null || size === null) return;
-    const recorded = await onRecord({ side, price: fillPrice, size, fee, leverage, time: time ?? new Date() });
+    if (missing !== null || fillPrice === null || qty === null) return;
+    const recorded = await onRecord({
+      side,
+      price: fillPrice,
+      size: qty,
+      fee,
+      leverage,
+      time: new Date(),
+      takeProfit,
+      stopLoss,
+    });
     if (!recorded) return;
     setPrice(null);
     setSize(null);
     setFee(0);
-    setFilledAt("");
+    setTakeProfit(null);
+    setStopLoss(null);
   };
 
   return (
@@ -59,13 +75,21 @@ export function RecordFillForm({ base, quote, lastPrice, defaultLeverage, saving
         placeholder={lastPrice !== null ? `${lastPrice} (last)` : undefined}
         onCommit={(n) => commitPositive(n, setPrice)}
       />
-      <NumberInput
-        id="fill-size"
-        label={`Size (${base})`}
-        value={size}
-        widthClassName="w-24"
-        onCommit={(n) => commitPositive(n, setSize)}
-      />
+      <div className="flex items-center justify-between gap-2">
+        <NumberInput
+          id="fill-size"
+          label={unit === "base" ? `Size (${base})` : `Margin (${quote})`}
+          value={size}
+          widthClassName="w-24"
+          onCommit={(n) => commitPositive(n, setSize)}
+        />
+        <Segmented label="Fill size unit" options={unitOptions} value={unit} onChange={setUnit} />
+      </div>
+      {unit === "margin" && qty !== null && (
+        <dl className="grid grid-cols-2 gap-x-2">
+          <QuantityRow qty={qty} base={base} />
+        </dl>
+      )}
       <div className="flex items-center justify-between gap-2">
         <NumberInput
           id="fill-fee"
@@ -89,18 +113,24 @@ export function RecordFillForm({ base, quote, lastPrice, defaultLeverage, saving
           }}
         />
       </div>
-      <label htmlFor="fill-time" className="flex items-center justify-between gap-1 text-[11px] text-subtle">
-        Filled at
-        <input
-          id="fill-time"
-          type="datetime-local"
-          step="1"
-          value={filledAt}
-          aria-invalid={!timeValid}
-          onChange={(event) => setFilledAt(event.target.value)}
-          className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[11px] text-foreground outline-none focus:border-foreground"
+      <div className="flex items-center justify-between gap-2">
+        <NumberInput
+          id="fill-take-profit"
+          label="Take profit"
+          value={takeProfit}
+          widthClassName="w-20"
+          onCommit={(n) => commitPositive(n, setTakeProfit)}
+          onClear={() => setTakeProfit(null)}
         />
-      </label>
+        <NumberInput
+          id="fill-stop-loss"
+          label="Stop loss"
+          value={stopLoss}
+          widthClassName="w-20"
+          onCommit={(n) => commitPositive(n, setStopLoss)}
+          onClear={() => setStopLoss(null)}
+        />
+      </div>
       <button
         type="button"
         disabled={saving}
@@ -115,22 +145,28 @@ export function RecordFillForm({ base, quote, lastPrice, defaultLeverage, saving
         </p>
       )}
       <p className="text-[10px] text-muted">
-        Saves a trade you already made to your journal. Nothing is sent to an exchange. Empty price uses
-        the last price; empty time means now.
+        Saves a trade you already made to your journal, timed now. Nothing is sent to an exchange.
+        Empty price uses the last price. Take profit and stop loss are optional and draw a position
+        box on the chart.
       </p>
     </div>
   );
+}
+
+function findProblem(
+  side: FillSide,
+  price: number | null,
+  qty: number | null,
+  takeProfit: number | null,
+  stopLoss: number | null,
+): string | null {
+  if (price === null) return "Enter the fill price (no live price yet).";
+  if (qty === null) return "Enter the fill size.";
+  return exitLevelProblem(side, price, takeProfit, stopLoss);
 }
 
 function commitPositive(value: number, set: (n: number) => void): boolean {
   if (!(value > 0)) return false;
   set(value);
   return true;
-}
-
-function findMissing(price: number | null, size: number | null, timeValid: boolean): string | null {
-  if (price === null) return "Enter the fill price (no live price yet).";
-  if (size === null) return "Enter the fill size.";
-  if (!timeValid) return "Enter a valid fill time.";
-  return null;
 }
