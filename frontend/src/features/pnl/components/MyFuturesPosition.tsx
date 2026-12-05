@@ -52,7 +52,13 @@ export function MyFuturesPosition({
         saving={store.saving}
         onRecord={store.record}
       />
-      <FillHistory fills={store.fills} saving={store.saving} price={price} onReverse={store.reverse} />
+      <FillHistory
+        fills={store.fills}
+        saving={store.saving}
+        price={price}
+        onReverse={store.reverse}
+        onUpdate={store.update}
+      />
     </section>
   );
 }
