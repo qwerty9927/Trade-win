@@ -2,11 +2,14 @@
 
 import { FillExitEditor } from "@/features/pnl/components/FillExitEditor";
 import type { FuturesFill, FuturesFillChanges } from "@/features/pnl/types/futuresJournal";
+import { exitPnl } from "@/features/pnl/utils/exitPnl";
 import { formatQuantity } from "@/features/pnl/utils/recordSize";
+import { formatChange } from "@/lib/utils/format";
 
 type Props = {
   readonly fill: FuturesFill;
   readonly base: string | undefined;
+  readonly quote: string | undefined;
   readonly saving: boolean;
   readonly editing: boolean;
   readonly confirmingRemove: boolean;
@@ -31,6 +34,7 @@ const NO_LEVEL = "—";
 export function FillRow({
   fill,
   base,
+  quote,
   saving,
   editing,
   confirmingRemove,
@@ -43,6 +47,7 @@ export function FillRow({
   const buy = fill.side === "BUY";
   const hasLevels = fill.take_profit !== null && fill.stop_loss !== null;
   const hidden = hasLevels && !fill.show_on_chart;
+  const pnl = exitPnl(fill);
   const eyeLabel = fill.show_on_chart ? "Hide position on chart" : "Show position on chart";
 
   return (
@@ -113,8 +118,8 @@ export function FillRow({
 
       <dl className={`grid grid-cols-3 gap-1 ${hidden ? "opacity-50" : ""}`}>
         <Level label="Entry" value={price(fill.price)} />
-        <Level label="TP" value={levelText(fill.take_profit, price)} tone="text-up-text" />
-        <Level label="SL" value={levelText(fill.stop_loss, price)} tone="text-down-text" />
+        <Level label="TP" value={levelText(fill.take_profit, price)} tone="text-up-text" pnl={pnl.takeProfit} quote={quote} />
+        <Level label="SL" value={levelText(fill.stop_loss, price)} tone="text-down-text" pnl={pnl.stopLoss} quote={quote} />
       </dl>
 
       <time dateTime={fill.trade_time} className="text-[10px] text-muted">
@@ -131,13 +136,21 @@ type LevelProps = {
   readonly label: string;
   readonly value: string;
   readonly tone?: string;
+  /** P&L if price reaches this level; omitted for the entry. */
+  readonly pnl?: number | null;
+  readonly quote?: string;
 };
 
-function Level({ label, value, tone = "" }: LevelProps) {
+function Level({ label, value, tone = "", pnl = null, quote }: LevelProps) {
   return (
     <div className="min-w-0">
       <dt className="text-[10px] text-muted">{label}</dt>
       <dd className={`truncate font-mono tabular-nums ${value === NO_LEVEL ? "text-muted" : tone}`}>{value}</dd>
+      {pnl !== null && (
+        <dd className={`truncate font-mono text-[10px] tabular-nums ${tone}`} title={`P&L if price reaches ${label}, before fees`}>
+          {formatChange(pnl)} {quote}
+        </dd>
+      )}
     </div>
   );
 }

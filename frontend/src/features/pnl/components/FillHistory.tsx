@@ -9,6 +9,7 @@ import { visibleFills } from "@/features/pnl/utils/fillHistory";
 type Props = {
   readonly fills: readonly FuturesFill[];
   readonly base: string | undefined;
+  readonly quote: string | undefined;
   readonly saving: boolean;
   readonly price: (value: string) => string;
   readonly onReverse: (fill: FuturesFill) => Promise<boolean>;
@@ -18,7 +19,7 @@ type Props = {
 const SHOWN_FILLS = 10;
 
 /** Your latest futures fills: show/hide each position box, edit TP/SL, or remove the fill. */
-export function FillHistory({ fills, base, saving, price, onReverse, onUpdate }: Props) {
+export function FillHistory({ fills, base, quote, saving, price, onReverse, onUpdate }: Props) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const shown = visibleFills(fills).slice(0, SHOWN_FILLS);
@@ -50,6 +51,7 @@ export function FillHistory({ fills, base, saving, price, onReverse, onUpdate }:
             key={fill.trade_id}
             fill={fill}
             base={base}
+            quote={quote}
             saving={saving}
             editing={editing === fill.trade_id}
             confirmingRemove={confirming === fill.trade_id}
