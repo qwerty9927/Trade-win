@@ -20,13 +20,12 @@ import {
   FavoritesFloatingBar,
   useDrawingFavorites,
   useDrawingsStore,
-  plannedPositionOf,
   usePositionAccount,
   writeFavorites,
   writePositionAccount,
 } from "@/features/drawings";
 import { QuoteCard, SymbolPicker, WatchlistPanel } from "@/features/markets";
-import { type FuturesPositionStore, PnlCalculatorPanel, fillBoxes, useFuturesPosition } from "@/features/pnl";
+import { type FuturesPositionStore, PnlPanel, fillBoxes, useFuturesPosition } from "@/features/pnl";
 import { useNow } from "@/hooks/useNow";
 import { type ChartBar, lastBar, mergeOlderBars } from "@/lib/market/candles";
 import { chartHref } from "@/lib/market/chartParams";
@@ -366,13 +365,11 @@ export function ChartView({ markets, marketsError, initialSymbol, initialInterva
             className="min-h-0 flex-1 flex-col data-[shown]:flex"
             data-shown={sideTab === "pnl" || undefined}
           >
-            <PnlCalculatorPanel
+            <PnlPanel
               key={symbol}
               symbol={symbol}
               priceIncrement={market?.price_increment}
               lastPrice={lastPrice}
-              defaultFeeRatePct={positionAccount.feeRatePct}
-              plannedPosition={selectedDrawing ? plannedPositionOf(selectedDrawing) : null}
               futuresPosition={futuresPosition}
             />
           </div>

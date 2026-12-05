@@ -56,11 +56,6 @@ export const DEFAULT_POSITION_ACCOUNT: PositionAccount = {
 /** Legacy two-anchor drawings placed the stop at half the target distance. */
 const LEGACY_STOP_FRACTION = 0.5;
 const MAX_PERCENT = 100;
-const POSITION_SIDES: Readonly<Record<string, PositionSide>> = {
-  long_position: "long",
-  short_position: "short",
-};
-
 /**
  * Reads `[entry, target, stop]` prices. Two prices are a legacy drawing whose stop
  * is derived from the target distance; fewer than two cannot describe a position.
@@ -80,24 +75,6 @@ export function resolvePositionLevels(
     target: entry + direction * distance,
     stop: entry - direction * distance * LEGACY_STOP_FRACTION,
   };
-}
-
-export interface PlannedPosition extends PositionLevels {
-  readonly side: PositionSide;
-}
-
-/** Side and levels of a Long/Short Position drawing; null for any other tool or too few anchors. */
-export function plannedPositionOf(drawing: {
-  readonly tool: string;
-  readonly anchors: readonly { readonly price: string }[];
-}): PlannedPosition | null {
-  const side = POSITION_SIDES[drawing.tool];
-  if (!side) return null;
-  const levels = resolvePositionLevels(
-    side,
-    drawing.anchors.map((anchor) => Number(anchor.price)),
-  );
-  return levels ? { side, ...levels } : null;
 }
 
 /** Builds the full plan; `sizing` is null when the levels or the account can't be sized. */

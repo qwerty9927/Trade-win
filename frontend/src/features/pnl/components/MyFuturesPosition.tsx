@@ -29,8 +29,7 @@ export function MyFuturesPosition({
   const live = store.position ? livePositionPnl(store.position, lastPrice, maintenanceRatePct) : null;
 
   return (
-    <section aria-label="My futures position" className="grid gap-3 border-t border-line pt-3">
-      <h2 className="text-sm font-semibold">My futures position</h2>
+    <div className="grid gap-3">
       {store.error && (
         <p role="alert" className="flex items-start justify-between gap-2 rounded bg-down-soft p-2 text-down-text">
           <span>{store.error}</span>
@@ -60,6 +59,6 @@ export function MyFuturesPosition({
         onReverse={store.reverse}
         onUpdate={store.update}
       />
-    </section>
+    </div>
   );
 }
