@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from domain.entities.futures_fill import FuturesFill, NewFuturesFill
+from domain.entities.futures_fill import FuturesFill, FuturesFillPatch, NewFuturesFill
 from domain.value_objects.product_id import ProductId
 from domain.value_objects.trade import TradeId
 
@@ -26,4 +26,8 @@ class FuturesFillRepository(Protocol):
 
     async def list_for_product(self, product_id: ProductId, limit: int) -> list[FuturesFill]:
         """Return up to `limit` futures fills of `product_id`, oldest trade time first."""
+        ...
+
+    async def update(self, trade_id: TradeId, patch: FuturesFillPatch) -> FuturesFill | None:
+        """Apply `patch` to the display settings; return the updated fill, or None if missing."""
         ...

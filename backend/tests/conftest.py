@@ -5,6 +5,7 @@ import json
 import os
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -35,10 +36,11 @@ from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
 from application.use_cases.record_fill import RecordFill
 from application.use_cases.record_futures_fill import RecordFuturesFill
+from application.use_cases.update_futures_fill import UpdateFuturesFill
 from config.settings import Settings
 from domain.entities.drawing import Drawing, DrawingChanges, NewDrawing
 from domain.entities.fill import Fill, NewFill
-from domain.entities.futures_fill import FuturesFill, NewFuturesFill
+from domain.entities.futures_fill import FuturesFill, FuturesFillPatch, NewFuturesFill
 from domain.entities.market import Candle, Market, MarketStats
 from domain.entities.watchlist import NewWatchlist, Watchlist, WatchlistChanges
 from domain.errors import ConflictError
@@ -330,9 +332,25 @@ class InMemoryFuturesFillRepository:
             trade_type=new.trade_type,
             original_trade_id=new.original_trade_id,
             created_at=datetime.now(UTC),
+            exit_levels=new.exit_levels,
         )
         self._items = {**self._items, new.trade_id: created}
         return created
+
+    async def update(self, trade_id: TradeId, patch: FuturesFillPatch) -> FuturesFill | None:
+        current = self._items.get(trade_id)
+
+        if current is None:
+            return None
+        updated = replace(
+            current,
+            exit_levels=patch.exit_levels if patch.set_exit_levels else current.exit_levels,
+            show_on_chart=(
+                current.show_on_chart if patch.show_on_chart is None else patch.show_on_chart
+            ),
+        )
+        self._items = {**self._items, trade_id: updated}
+        return updated
 
     async def list_page(
         self, product_id: ProductId | None, skip: int, limit: int
@@ -361,6 +379,7 @@ def futures_fill_state(repository: FuturesFillRepository | None = None) -> dict[
         "futures_fills": FuturesFillService(resolved),
         "record_futures_fill": RecordFuturesFill(resolved),
         "futures_position": FuturesPositionService(resolved),
+        "update_futures_fill": UpdateFuturesFill(resolved),
     }
 
 
