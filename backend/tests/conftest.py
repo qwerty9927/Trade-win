@@ -33,7 +33,6 @@ from application.services.pnl_service import PnlService
 from application.services.watchlist_service import WatchlistService
 from application.use_cases.create_drawing import CreateDrawing
 from application.use_cases.create_watchlist import CreateWatchlist
-from application.use_cases.get_candles import GetCandles
 from application.use_cases.record_fill import RecordFill
 from application.use_cases.record_futures_fill import RecordFuturesFill
 from config.settings import Settings
@@ -43,7 +42,6 @@ from domain.entities.futures_fill import FuturesFill, NewFuturesFill
 from domain.entities.market import Candle, Market, MarketStats
 from domain.entities.watchlist import NewWatchlist, Watchlist, WatchlistChanges
 from domain.errors import ConflictError
-from domain.services.candle_rollup import roll_up
 from domain.value_objects.interval import Interval
 from domain.value_objects.product_id import ProductId
 from domain.value_objects.trade import TradeId
@@ -463,24 +461,6 @@ class InMemoryCandleRepository:
             raise DatabaseError("database down")
         self.rows = {**self.rows, **{(product, interval, c.time): c for c in candles}}
 
-    async def find_range(
-        self, product: ProductId, interval: Interval, start: datetime, end: datetime
-    ) -> list[Candle]:
-        self._check()
-        minutes = [c for c in self._minutes(product) if start <= c.time <= end]
-        return roll_up(minutes, interval)
-
-    async def earliest_time(self, product: ProductId) -> datetime | None:
-        self._check()
-        return min((c.time for c in self._minutes(product)), default=None)
-
-    def _minutes(self, product: ProductId) -> list[Candle]:
-        return [c for (p, i, _), c in self.rows.items() if p == product and i == Interval.M1]
-
-    def _check(self) -> None:
-        if self.failing:
-            raise DatabaseError("database down")
-
 
 class InMemoryCollectorState:
     """In-memory `CollectorStateRepository`."""
@@ -493,26 +473,6 @@ class InMemoryCollectorState:
 
     async def set(self, product: ProductId, synced_through: datetime) -> None:
         self.synced = {**self.synced, product: synced_through}
-
-
-def market_state(
-    provider: MarketDataProvider | None = None,
-    *,
-    ttl_secs: float = 60.0,
-    candles: InMemoryCandleRepository | None = None,
-    collector_state: InMemoryCollectorState | None = None,
-) -> dict[str, Any]:
-    """Return the market `AppState` fields over `provider` and in-memory candle history."""
-    resolved_provider = FakeMarketDataProvider() if provider is None else provider
-    markets = MarketService(resolved_provider, ttl_secs=ttl_secs)
-    get_candles = GetCandles(
-        markets,
-        InMemoryCandleRepository() if candles is None else candles,
-        InMemoryCollectorState() if collector_state is None else collector_state,
-        resolved_provider,
-        lookback=timedelta(days=7),
-    )
-    return {"markets": markets, "get_candles": get_candles}
 
 
 class FakeFeed:
@@ -561,20 +521,17 @@ def build_test_app(
     max_per_client: int = 10,
     fill_repository: FillRepository | None = None,
     futures_fill_repository: FuturesFillRepository | None = None,
-    candles: InMemoryCandleRepository | None = None,
-    collector_state: InMemoryCollectorState | None = None,
 ) -> FastAPI:
     """Construct the FastAPI app backed by in-memory test fakes."""
     repository = InMemoryWatchlistRepository()
     drawing_repository = InMemoryDrawingRepository()
+    resolved_provider = FakeMarketDataProvider() if provider is None else provider
     resolved_feed = FakeFeed() if feed is None else feed
     state = AppState(
         live=LiveMarketHub(
             resolved_feed, max_viewers, max_viewers_per_client=max_per_client, linger_secs=0.0
         ),
-        **market_state(
-            provider, ttl_secs=ttl_secs, candles=candles, collector_state=collector_state
-        ),
+        markets=MarketService(resolved_provider, ttl_secs=ttl_secs),
         watchlists=WatchlistService(repository),
         create_watchlist=CreateWatchlist(repository),
         drawings=DrawingService(drawing_repository),
